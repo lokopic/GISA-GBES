@@ -1,0 +1,6 @@
+{
+  "name": "Giza-GBES (FIG. 1)",
+  "description": "Interactive Three.js procedural 3D cutaway simulator of the Giza Pyramid Gravity-Water Buoyancy Energy Storage System.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

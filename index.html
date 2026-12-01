@@ -1,0 +1,4008 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FIG. 1 — Giza Gravity-Water Buoyancy Simulator</title>
+  <meta name="description" content="Interactive Three.js procedural 3D cutaway simulator of the Giza Pyramid Gravity-Water Buoyancy Energy Storage System." />
+  <meta property="og:title" content="Giza-GBES (FIG. 1)" />
+  <meta property="og:description" content="Interactive Three.js procedural 3D cutaway simulator of the Giza Pyramid Gravity-Water Buoyancy Energy Storage System." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#f3efe6" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%231f78b4'/%3E%3Cpolygon points='32,10 54,50 10,50' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linejoin='round'/%3E%3Crect x='28.5' y='21' width='7' height='25' fill='%234db8e8' stroke='%23ffffff' stroke-width='2'/%3E%3Cline x1='16' y1='42' x2='48' y2='42' stroke='%23ffffff' stroke-width='2' stroke-opacity='0.75'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700&family=Inter:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+  <style>
+    :root {
+      --ink: #1b262c;
+      --mid: #5c6b73;
+      --faint: #9aa5ab;
+      --line: #d9d2c5;
+      --accent: #1f78b4;
+      --aqua: #4db8e8;
+      --coral: #e05a3a;
+      --stone: #d8be92;
+      --ok: #2a8a5e;
+      --glass: rgba(255, 255, 255, 0.74);
+      --glass-border: rgba(27, 38, 44, 0.11);
+      --shadow: 0 0.8rem 2.4rem rgba(48, 38, 22, 0.08), 0 0.1rem 0.3rem rgba(48, 38, 22, 0.05);
+      --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-size: min(0.78125vw, 1.3889vh);
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 48%, #fbfaf7 0%, #f3efe6 52%, #e6dfd1 100%);
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    body {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 48%, #fbfaf7 0%, #f3efe6 52%, #e6dfd1 100%);
+    }
+
+    /* WebGL Canvas & Overlays */
+    #gl {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      z-index: 1;
+      cursor: grab;
+      touch-action: none;
+    }
+    #gl:active {
+      cursor: grabbing;
+    }
+
+    #leaders {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 2;
+      overflow: visible;
+    }
+
+    #tags {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .tag3d {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      padding: 0.42rem 0.78rem;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(27, 38, 44, 0.18);
+      border-radius: 0.35rem;
+      box-shadow: 0 0.4rem 1.2rem rgba(27, 38, 44, 0.09);
+      font-family: var(--mono);
+      transition: opacity 0.22s ease;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .tag3d .t-kicker {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      line-height: 1.1;
+    }
+    .tag3d .t-title {
+      font-size: 0.92rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+    .tag3d .t-sub {
+      font-size: 0.74rem;
+      color: var(--mid);
+      line-height: 1.2;
+    }
+
+    /* Main HUD Layer */
+    .hud {
+      position: fixed;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      padding: 1.8rem 2.2rem 1.4rem;
+      display: grid;
+      grid-template-columns: 24.4rem 1fr 24.4rem;
+      grid-template-rows: auto 1fr auto auto;
+      gap: 1.2rem 1.6rem;
+    }
+
+    .hud-interactive {
+      pointer-events: auto;
+    }
+
+    /* Glass Cards */
+    .card {
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--glass-border);
+      border-radius: 0.65rem;
+      box-shadow: var(--shadow);
+      padding: 1.05rem 1.2rem;
+      pointer-events: auto;
+    }
+
+    body.software-gl .card {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      background: rgba(255, 255, 255, 0.91);
+    }
+
+    .card-hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 0.55rem;
+      margin-bottom: 0.75rem;
+      border-bottom: 1px solid var(--line);
+      font-family: var(--mono);
+      font-size: 0.86rem;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      color: var(--ink);
+    }
+    .card-hd .idx {
+      color: var(--faint);
+      font-weight: 500;
+    }
+
+    /* Top Row */
+    .top-bar {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: start;
+      gap: 2rem;
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: stretch;
+      gap: 1.35rem;
+      pointer-events: auto;
+    }
+
+    .fig-block {
+      width: 12.8rem;
+      height: 7rem;
+      background: var(--accent);
+      border-radius: 0.55rem;
+      padding: 0.8rem 1rem;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 0.6rem 1.8rem rgba(31, 120, 180, 0.25);
+      flex-shrink: 0;
+    }
+    .fig-block svg {
+      width: 4.8rem;
+      height: 4.8rem;
+      flex-shrink: 0;
+    }
+    .fig-label {
+      text-align: right;
+      font-family: var(--mono);
+      line-height: 1.15;
+    }
+    .fig-label .f-small {
+      font-size: 0.78rem;
+      opacity: 0.78;
+      letter-spacing: 0.1em;
+    }
+    .fig-label .f-big {
+      font-size: 1.95rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      font-family: var(--sans);
+    }
+
+    .title-block {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.22rem;
+    }
+    .kicker {
+      font-family: var(--mono);
+      font-size: 0.86rem;
+      font-weight: 500;
+      letter-spacing: 0.11em;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    h1 {
+      font-family: var(--sans);
+      font-size: 2.55rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.02;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    h1 span {
+      color: var(--faint);
+      font-weight: 500;
+    }
+    .subtitle {
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      letter-spacing: 0.08em;
+      color: var(--mid);
+      white-space: nowrap;
+    }
+
+    /* Top Centre: Grid Output Meter & Registration Marks */
+    .top-centre {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.55rem;
+      padding-top: 0.15rem;
+    }
+    .meter-wrap {
+      width: 39rem;
+      background: rgba(255, 255, 255, 0.62);
+      border: 1px solid var(--glass-border);
+      border-radius: 0.5rem;
+      padding: 0.65rem 1rem 0.55rem;
+    }
+    .meter-hd {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 0.42rem;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      letter-spacing: 0.1em;
+      color: var(--mid);
+    }
+    .meter-hd strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .meter-hd .m-val {
+      color: var(--accent);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .meter-cells {
+      display: grid;
+      grid-template-columns: repeat(50, 1fr);
+      gap: 0.18rem;
+      height: 1.15rem;
+    }
+    .m-cell {
+      background: rgba(27, 38, 44, 0.1);
+      border-radius: 0.1rem;
+      transition: background-color 0.08s linear;
+    }
+    .m-cell.on-ink { background: var(--ink); }
+    .m-cell.on-blue { background: var(--accent); }
+    .m-cell.on-coral { background: var(--coral); }
+
+    .meter-scale {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 0.35rem;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      color: var(--faint);
+    }
+
+    .reg-marks {
+      display: grid;
+      grid-template-columns: repeat(14, 1fr);
+      gap: 0.18rem 2.15rem;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      line-height: 1;
+      color: rgba(92, 107, 115, 0.36);
+    }
+
+    /* Top Right Unit Info + Language Switcher */
+    .top-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.55rem;
+      pointer-events: auto;
+    }
+    .lang-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.24rem;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--glass-border);
+      border-radius: 0.45rem;
+      box-shadow: 0 0.25rem 0.9rem rgba(48, 38, 22, 0.06);
+    }
+    .lang-btn {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      padding: 0.3rem 0.7rem;
+      border: none;
+      border-radius: 0.3rem;
+      background: transparent;
+      color: var(--mid);
+      cursor: pointer;
+      transition: background-color 0.14s ease, color 0.14s ease;
+      white-space: nowrap;
+    }
+    .lang-btn[data-lang="ar"] {
+      font-family: 'Cairo', sans-serif;
+      letter-spacing: 0;
+      font-size: 0.84rem;
+      padding: 0.22rem 0.72rem;
+    }
+    .lang-btn:hover {
+      color: var(--ink);
+      background: rgba(27, 38, 44, 0.06);
+    }
+    .lang-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+    .lang-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .unit-meta {
+      display: grid;
+      grid-template-columns: auto auto;
+      gap: 0.32rem 1.4rem;
+      text-align: end;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      background: rgba(255, 255, 255, 0.62);
+      border: 1px solid var(--glass-border);
+      border-radius: 0.5rem;
+      padding: 0.72rem 1.15rem;
+      font-variant-numeric: tabular-nums;
+      pointer-events: auto;
+    }
+    .u-lbl {
+      color: var(--faint);
+      letter-spacing: 0.08em;
+      text-align: start;
+    }
+    .u-val {
+      color: var(--ink);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.45rem;
+    }
+    .status-dot {
+      width: 0.62rem;
+      height: 0.62rem;
+      border-radius: 50%;
+      background: var(--accent);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* Side Columns */
+    .col-left {
+      grid-column: 1;
+      grid-row: 2 / 4;
+      display: flex;
+      flex-direction: column;
+      gap: 1.05rem;
+      align-self: start;
+    }
+    .col-right {
+      grid-column: 3;
+      grid-row: 2 / 4;
+      display: flex;
+      flex-direction: column;
+      gap: 0.95rem;
+      align-self: start;
+    }
+
+    /* Card 01: Generation */
+    .kpi-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.8rem;
+      margin-bottom: 0.65rem;
+    }
+    .kpi-big {
+      font-family: var(--sans);
+      font-size: 2.5rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+    .kpi-unit {
+      font-family: var(--mono);
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--mid);
+      margin-left: 0.25rem;
+    }
+    .kpi-sub {
+      text-align: right;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-sub .k-lbl {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--faint);
+      letter-spacing: 0.08em;
+    }
+    .kpi-sub strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    #genChart {
+      width: 100%;
+      height: 5.8rem;
+      display: block;
+      margin-bottom: 0.65rem;
+      border-radius: 0.35rem;
+      background: rgba(27, 38, 44, 0.03);
+      border: 1px solid rgba(27, 38, 44, 0.06);
+    }
+
+    .kv-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.45rem 0.9rem;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .kv-item .kv-k {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--faint);
+      letter-spacing: 0.07em;
+    }
+    .kv-item .kv-v {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    /* Card 02: Storage */
+    .seg10 {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 0.28rem;
+      height: 0.95rem;
+      margin: 0.45rem 0 0.75rem;
+    }
+    .seg10 span {
+      background: rgba(27, 38, 44, 0.1);
+      border-radius: 0.15rem;
+      transition: background-color 0.15s ease;
+    }
+    .seg10 span.on { background: var(--accent); }
+    .seg10 span.hi { background: var(--aqua); }
+
+    /* Card 03: Rollers */
+    .state-tag {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      padding: 0.18rem 0.55rem;
+      border-radius: 0.28rem;
+      background: rgba(31, 120, 180, 0.12);
+      color: var(--accent);
+    }
+    .state-tag.detached {
+      background: rgba(224, 90, 58, 0.14);
+      color: var(--coral);
+    }
+    .roller-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 0.42rem;
+    }
+    .r-row {
+      display: grid;
+      grid-template-columns: 2.3rem 1fr 3.6rem;
+      align-items: center;
+      gap: 0.6rem;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .r-row .r-id {
+      color: var(--mid);
+      font-weight: 600;
+    }
+    .r-track {
+      height: 0.52rem;
+      background: rgba(27, 38, 44, 0.09);
+      border-radius: 0.2rem;
+      overflow: hidden;
+    }
+    .r-fill {
+      height: 100%;
+      width: 40%;
+      background: var(--accent);
+      border-radius: 0.2rem;
+      transition: background-color 0.12s ease;
+    }
+    .r-fill.peak {
+      background: var(--coral);
+    }
+    .r-val {
+      text-align: right;
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    /* Card 04: Hydraulics */
+    .hydro-layout {
+      display: grid;
+      grid-template-columns: 7.4rem 1fr;
+      gap: 0.9rem;
+      align-items: center;
+    }
+    .dial-wrap {
+      position: relative;
+      width: 7.4rem;
+      height: 7.4rem;
+    }
+    .dial-wrap svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+    .dial-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .dial-center strong {
+      font-size: 1.38rem;
+      font-family: var(--sans);
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1;
+    }
+    .dial-center span {
+      font-size: 0.68rem;
+      color: var(--mid);
+      margin-top: 0.18rem;
+      letter-spacing: 0.06em;
+    }
+
+    /* Card 05 & 06: Interactive Buttons */
+    .btn-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.45rem;
+    }
+    .btn-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.45rem;
+    }
+    .hud-btn {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      padding: 0.52rem 0.4rem;
+      border-radius: 0.35rem;
+      border: 1px solid rgba(27, 38, 44, 0.16);
+      background: rgba(255, 255, 255, 0.7);
+      color: var(--ink);
+      cursor: pointer;
+      transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+      white-space: nowrap;
+      text-align: center;
+    }
+    .hud-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(255, 255, 255, 0.95);
+    }
+    .hud-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .hud-btn.toggle-on {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #ffffff;
+    }
+    .hud-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Card 07: Subsystems */
+    .sub-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.42rem;
+    }
+    .sub-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      gap: 0.5rem;
+    }
+    .sub-name {
+      color: var(--mid);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sub-pill {
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      padding: 0.14rem 0.48rem;
+      border-radius: 0.25rem;
+      background: rgba(31, 120, 180, 0.11);
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+    .sub-pill.warn {
+      background: rgba(224, 90, 58, 0.13);
+      color: var(--coral);
+    }
+    .sub-pill.ok {
+      background: rgba(42, 138, 94, 0.13);
+      color: var(--ok);
+    }
+
+    /* Centre Stage Overlay: Operating Mode & Bottom Operation Log */
+    .centre-bottom {
+      grid-column: 2;
+      grid-row: 3;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 0.9rem;
+      padding: 0 0.8rem;
+    }
+
+    .mode-callout {
+      align-self: flex-start;
+      pointer-events: none;
+    }
+    .mode-kicker {
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      margin-bottom: 0.18rem;
+    }
+    .mode-title {
+      font-family: var(--sans);
+      font-size: 2.55rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.05;
+      color: var(--ink);
+    }
+    .mode-detail {
+      font-family: var(--mono);
+      font-size: 0.86rem;
+      color: var(--mid);
+      margin-top: 0.22rem;
+    }
+
+    /* Operation Log 08 */
+    .op-card {
+      padding: 0.9rem 1.25rem;
+    }
+    .op-top {
+      display: flex;
+      align-items: center;
+      gap: 1.1rem;
+    }
+    .play-btn {
+      width: 3.4rem;
+      height: 3.4rem;
+      border-radius: 50%;
+      border: 1.5px solid var(--ink);
+      background: var(--ink);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+    .play-btn:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .play-btn:active {
+      transform: scale(0.95);
+    }
+    .play-btn svg {
+      width: 1.35rem;
+      height: 1.35rem;
+      fill: currentColor;
+    }
+
+    .rail-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.42rem;
+    }
+    .rail-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      color: var(--mid);
+    }
+    .rail-meta .op-log-title {
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .rail-meta .timecode {
+      color: var(--ink);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .scrubber {
+      position: relative;
+      height: 1.7rem;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .scrub-track {
+      position: relative;
+      width: 100%;
+      height: 0.42rem;
+      background: rgba(27, 38, 44, 0.13);
+      border-radius: 0.25rem;
+      overflow: visible;
+    }
+    .scrub-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--aqua));
+      border-radius: 0.25rem;
+    }
+    .scrub-ticks {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .scrub-tick {
+      position: absolute;
+      top: -0.25rem;
+      width: 1px;
+      height: 0.92rem;
+      background: rgba(27, 38, 44, 0.28);
+    }
+    .scrub-thumb {
+      position: absolute;
+      top: 50%;
+      left: 0%;
+      width: 1.15rem;
+      height: 1.15rem;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 0.24rem solid var(--accent);
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0.2rem 0.6rem rgba(27, 38, 44, 0.22);
+      pointer-events: none;
+    }
+
+    .op-msg-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--mid);
+    }
+    .op-msg {
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .op-hint {
+      color: var(--faint);
+      font-size: 0.72rem;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Footer */
+    .footer-bar {
+      grid-column: 1 / -1;
+      grid-row: 4;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 0.45rem;
+      border-top: 1px solid rgba(27, 38, 44, 0.12);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      letter-spacing: 0.09em;
+      color: var(--mid);
+    }
+    .footer-bar .rev {
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .footer-bar .slashes {
+      color: var(--accent);
+      margin-left: 0.4rem;
+    }
+
+    /* WebGL Fallback */
+    #webgl-fallback {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background: #f3efe6;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      text-align: center;
+      padding: 2rem;
+      color: var(--ink);
+    }
+
+    /* Arabic RTL Typography & Layout Adjustments */
+    html[dir="rtl"] {
+      --sans: 'Cairo', 'Inter', -apple-system, sans-serif;
+    }
+    html[dir="rtl"] .kicker,
+    html[dir="rtl"] .subtitle,
+    html[dir="rtl"] .card-hd,
+    html[dir="rtl"] .u-lbl,
+    html[dir="rtl"] .u-val,
+    html[dir="rtl"] .k-lbl,
+    html[dir="rtl"] .kv-k,
+    html[dir="rtl"] .kv-v,
+    html[dir="rtl"] .state-tag,
+    html[dir="rtl"] .hud-btn,
+    html[dir="rtl"] .sub-name,
+    html[dir="rtl"] .sub-pill,
+    html[dir="rtl"] .mode-kicker,
+    html[dir="rtl"] .mode-detail,
+    html[dir="rtl"] .op-msg,
+    html[dir="rtl"] .op-hint,
+    html[dir="rtl"] .rail-meta,
+    html[dir="rtl"] .footer-bar,
+    html[dir="rtl"] .tag3d,
+    html[dir="rtl"] .tag3d .t-kicker,
+    html[dir="rtl"] .tag3d .t-title,
+    html[dir="rtl"] .tag3d .t-sub,
+    html[dir="rtl"] .meter-hd,
+    html[dir="rtl"] .meter-scale,
+    html[dir="rtl"] .f-small,
+    html[dir="rtl"] .dial-center span {
+      font-family: var(--sans);
+      letter-spacing: 0 !important;
+    }
+    html[dir="rtl"] .tag3d {
+      direction: rtl;
+      text-align: right;
+    }
+    html[dir="rtl"] .fig-label {
+      text-align: left;
+    }
+    html[dir="rtl"] .kpi-sub {
+      text-align: left;
+    }
+    html[dir="rtl"] .kpi-unit {
+      margin-left: 0;
+      margin-right: 0.25rem;
+    }
+    html[dir="rtl"] .r-val {
+      text-align: left;
+    }
+    html[dir="rtl"] .footer-bar .slashes {
+      margin-left: 0;
+      margin-right: 0.4rem;
+    }
+    /* Keep 3D projection, canvas, scrubber & segmented bars strictly LTR */
+    #gl, #leaders, #tags, .scrubber, .meter-cells, .seg10, .timecode, #runtimeVal {
+      direction: ltr;
+    }
+
+    /* Responsive below 820px */
+    @media (max-width: 820px) {
+      html {
+        font-size: 9px;
+      }
+      .hud {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto 1fr auto auto;
+        padding: 1.2rem 1.4rem;
+      }
+      .top-centre,
+      .unit-meta,
+      .col-left,
+      .card-hydraulics,
+      .card-display,
+      .card-subsystems,
+      .footer-bar,
+      .op-hint {
+        display: none !important;
+      }
+      .top-bar {
+        grid-template-columns: 1fr auto;
+        align-items: center;
+      }
+      .col-right {
+        grid-column: 1;
+        grid-row: 2;
+      }
+      .centre-bottom {
+        grid-column: 1;
+        grid-row: 4;
+        padding: 0;
+      }
+      .mode-title {
+        font-size: 2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gl" aria-label="Interactive 3D Giza Pyramid Gravity-Water Buoyancy Energy Storage Simulator"></canvas>
+  <svg id="leaders" aria-hidden="true"></svg>
+  <div id="tags" aria-hidden="true"></div>
+
+  <div id="webgl-fallback">
+    <div>
+      <h2 style="margin-bottom:0.8rem" data-i18n="webglTitle">WebGL Renderer Unavailable</h2>
+      <p data-i18n="webglBody">Please enable hardware acceleration or use a modern WebGL2 browser to run Giza-GBES (FIG. 1).</p>
+    </div>
+  </div>
+
+  <div class="hud">
+    <!-- TOP BAR -->
+    <header class="top-bar">
+      <div class="brand-cluster">
+        <div class="fig-block" aria-label="Figure 1 Emblem">
+          <svg viewBox="0 0 64 64" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="32,6 6,54 58,54" stroke-opacity="0.92" />
+            <line x1="32" y1="6" x2="32" y2="54" stroke-dasharray="2.5 2.5" stroke-opacity="0.55" />
+            <rect x="27" y="18" width="10" height="30" rx="1.5" fill="rgba(255,255,255,0.16)" />
+            <path d="M16 40 C22 44, 42 44, 48 40" stroke-opacity="0.95" />
+            <path d="M21 30 C26 33, 38 33, 43 30" stroke-opacity="0.85" />
+            <polyline points="29,39 32,35 35,39" stroke-width="1.8" />
+            <polyline points="29,28 32,24 35,28" stroke-width="1.8" />
+          </svg>
+          <div class="fig-label">
+            <div class="f-small" data-i18n="plate">PLATE</div>
+            <div class="f-big" data-i18n="fig1">FIG. 1</div>
+          </div>
+        </div>
+        <div class="title-block">
+          <div class="kicker" data-i18n="kicker">GRAVITY-WATER BUOYANCY / ENERGY STORAGE SYSTEM</div>
+          <h1><span data-i18n="brandTitle" style="color:var(--ink);font-weight:700">Giza-GBES</span> <span>/</span></h1>
+          <div class="subtitle" data-i18n="subtitle">CUTAWAY ISOMETRIC SIMULATOR · 120 MWH CAPACITY</div>
+        </div>
+      </div>
+
+      <div class="top-centre">
+        <div class="meter-wrap">
+          <div class="meter-hd">
+            <strong data-i18n="gridOutput">GRID OUTPUT</strong>
+            <span class="m-val" id="gridOutVal">24.8 MW</span>
+          </div>
+          <div class="meter-cells" id="gridMeter"></div>
+          <div class="meter-scale">
+            <span data-i18n="scaleIdle">IDLE</span>
+            <span data-i18n="scaleRegen">REGEN</span>
+            <span data-i18n="scalePeak">PEAK</span>
+          </div>
+        </div>
+        <div class="reg-marks" id="regMarks" aria-hidden="true"></div>
+      </div>
+
+      <div class="top-right">
+        <div class="lang-switch" id="langSwitch" role="group" aria-label="Language selector">
+          <button type="button" class="lang-btn active" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="fr">FR</button>
+          <button type="button" class="lang-btn" data-lang="ar">العربية</button>
+        </div>
+        <div class="unit-meta">
+          <span class="u-lbl" data-i18n="unitId">UNIT ID</span><span class="u-val">GZ-01</span>
+          <span class="u-lbl" data-i18n="runtime">RUNTIME</span><span class="u-val" id="runtimeVal">00:00.0</span>
+          <span class="u-lbl" data-i18n="statusLbl">STATUS</span><span class="u-val"><span class="status-dot" id="statusDot"></span><span id="statusText">NOMINAL</span></span>
+          <span class="u-lbl" data-i18n="siteLbl">SITE</span><span class="u-val" data-i18n="siteVal">GIZA · LAB 01</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- LEFT COLUMN -->
+    <aside class="col-left">
+      <section class="card">
+        <div class="card-hd"><span data-i18n="cardGen">GENERATION</span><span class="idx">01</span></div>
+        <div class="kpi-row">
+          <div>
+            <span class="kpi-big" id="genMw">24.8</span><span class="kpi-unit" data-i18n="unitMw">MW</span>
+          </div>
+          <div class="kpi-sub">
+            <span class="k-lbl" data-i18n="kineticTorque">KINETIC TORQUE</span>
+            <strong id="genTorque">1,420 kNm</strong>
+          </div>
+        </div>
+        <canvas id="genChart" width="440" height="116"></canvas>
+        <div class="kv-grid">
+          <div class="kv-item"><span class="kv-k" data-i18n="descentTime">DESCENT TIME</span><span class="kv-v" data-i18n="descentVal">4H 47MIN</span></div>
+          <div class="kv-item"><span class="kv-k" data-i18n="regenBraking">REGEN BRAKING</span><span class="kv-v" id="regenStatus">ACTIVE · 94%</span></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-hd"><span data-i18n="cardStorage">STORAGE</span><span class="idx">02</span></div>
+        <div class="kpi-row" style="margin-bottom:0.2rem">
+          <div>
+            <span class="kpi-big" id="storPct">78</span><span class="kpi-unit">%</span>
+          </div>
+          <div class="kpi-sub">
+            <span class="k-lbl" data-i18n="totalCap">TOTAL CAPACITY</span>
+            <strong data-i18n="totalCapVal">120 MWH</strong>
+          </div>
+        </div>
+        <div class="seg10" id="storBar"></div>
+        <div class="kv-grid">
+          <div class="kv-item"><span class="kv-k" data-i18n="gridExport">GRID EXPORT</span><span class="kv-v" id="gridExport">22.4 MW</span></div>
+          <div class="kv-item"><span class="kv-k" data-i18n="roundTripEff">ROUND-TRIP EFF.</span><span class="kv-v" id="storEff">86.4%</span></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-hd">
+          <span><span data-i18n="cardRollers">ROLLERS</span> <span class="idx">03</span></span>
+          <span class="state-tag" id="rollerState">HARVESTING</span>
+        </div>
+        <div class="roller-bars" id="rollerBars"></div>
+      </section>
+    </aside>
+
+    <!-- RIGHT COLUMN -->
+    <aside class="col-right">
+      <section class="card card-hydraulics">
+        <div class="card-hd"><span data-i18n="cardHydro">HYDRAULICS</span><span class="idx">04</span></div>
+        <div class="hydro-layout">
+          <div class="dial-wrap">
+            <svg viewBox="0 0 80 80">
+              <circle cx="40" cy="40" r="32" fill="none" stroke="rgba(27,38,44,0.1)" stroke-width="6.5" />
+              <circle id="hydroArc" cx="40" cy="40" r="32" fill="none" stroke="#1f78b4" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="201.06" stroke-dashoffset="42" />
+            </svg>
+            <div class="dial-center">
+              <strong id="hydroBar">4.2</strong>
+              <span data-i18n="barHead">BAR HEAD</span>
+            </div>
+          </div>
+          <div class="kv-grid" style="grid-template-columns:1fr; gap:0.38rem">
+            <div class="kv-item"><span class="kv-k" data-i18n="pehdShaft">PEHD SHAFT</span><span class="kv-v" data-i18n="pehdVal">Ø 4.5 M · 5M 47S</span></div>
+            <div class="kv-item"><span class="kv-k" data-i18n="displacement">DISPLACEMENT</span><span class="kv-v" id="hydroDisp">18.4 m³/s</span></div>
+            <div class="kv-item"><span class="kv-k" data-i18n="pumpFlow">PUMP FLOW</span><span class="kv-v" id="hydroFlow">1,104 L/s</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card card-assemblies">
+        <div class="card-hd"><span data-i18n="cardAssemblies">ASSEMBLIES</span><span class="idx">05</span></div>
+        <div class="btn-grid-3" id="assemblyBtns">
+          <button type="button" class="hud-btn active" data-id="HERO" data-jump="0.6" data-i18n="asmHero">HERO</button>
+          <button type="button" class="hud-btn" data-id="COLUMN" data-jump="4.6" data-i18n="asmColumn">COLUMN</button>
+          <button type="button" class="hud-btn" data-id="RAMP" data-jump="8.6" data-i18n="asmRamp">RAMP</button>
+          <button type="button" class="hud-btn" data-id="ROLLERS" data-jump="12.4" data-i18n="asmRollers">ROLLERS</button>
+          <button type="button" class="hud-btn" data-id="RESERVOIR" data-jump="16.0" data-i18n="asmReservoir">RESERVOIR</button>
+          <button type="button" class="hud-btn" data-id="EXPLODED" data-jump="19.8" data-i18n="asmExploded">EXPLODED</button>
+        </div>
+      </section>
+
+      <section class="card card-display">
+        <div class="card-hd"><span data-i18n="cardDisplay">DISPLAY</span><span class="idx">06</span></div>
+        <div class="btn-grid-2">
+          <button type="button" class="hud-btn toggle-on" id="togLabels" data-i18n="dispLabels">LABELS</button>
+          <button type="button" class="hud-btn" id="togExploded" data-i18n="dispExploded">EXPLODED</button>
+          <button type="button" class="hud-btn toggle-on" id="togWater" data-i18n="dispWater">WATER FLOW</button>
+          <button type="button" class="hud-btn" id="togTurntable" data-i18n="dispTurntable">TURNTABLE</button>
+        </div>
+      </section>
+
+      <section class="card card-subsystems">
+        <div class="card-hd"><span data-i18n="cardSubsystems">SUBSYSTEMS</span><span class="idx">07</span></div>
+        <div class="sub-list" id="subList">
+          <div class="sub-row"><span class="sub-name" data-i18n="subName0">LIMESTONE SHELL</span><span class="sub-pill" id="sub0">CUTAWAY</span></div>
+          <div class="sub-row"><span class="sub-name" data-i18n="subName1">PEHD WATER COLUMN</span><span class="sub-pill ok" id="sub1">BUOYANT</span></div>
+          <div class="sub-row"><span class="sub-name" data-i18n="subName2">HELICAL RAMP</span><span class="sub-pill" id="sub2">LOADED</span></div>
+          <div class="sub-row"><span class="sub-name" data-i18n="subName3">ROLLER GENERATORS</span><span class="sub-pill ok" id="sub3">12 ACTIVE</span></div>
+          <div class="sub-row"><span class="sub-name" data-i18n="subName4">BASE RESERVOIR</span><span class="sub-pill" id="sub4">FLOODED</span></div>
+          <div class="sub-row"><span class="sub-name" data-i18n="subName5">POWER MODULE</span><span class="sub-pill ok" id="sub5">EXPORT</span></div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- CENTRE LOWER: OPERATING MODE & OPERATION LOG -->
+    <div class="centre-bottom">
+      <div class="mode-callout">
+        <div class="mode-kicker" data-i18n="opModeKicker">OPERATING MODE</div>
+        <div class="mode-title" id="modeTitle">FULL CYCLE</div>
+        <div class="mode-detail" id="modeDetail">10-ton ballast descent coupled with PEHD hydrostatic lift</div>
+      </div>
+
+      <section class="card op-card">
+        <div class="op-top">
+          <button type="button" class="play-btn" id="playBtn" aria-label="Pause or resume simulation" title="Space to Play/Pause">
+            <svg id="playIcon" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
+          </button>
+          <div class="rail-col">
+            <div class="rail-meta">
+              <span class="op-log-title"><span data-i18n="cardOpLog">OPERATION LOG</span> <span style="color:var(--faint)">08</span></span>
+              <span data-i18n="cycleRail">CYCLE START · · · FULL LOAD</span>
+              <span class="timecode" id="timecode">00:00 / 00:25</span>
+            </div>
+            <div class="scrubber" id="scrubber" role="slider" aria-label="Simulation timeline" aria-valuemin="0" aria-valuemax="25" aria-valuenow="0" tabindex="0">
+              <div class="scrub-track">
+                <div class="scrub-fill" id="scrubFill"></div>
+                <div class="scrub-ticks" id="scrubTicks"></div>
+                <div class="scrub-thumb" id="scrubThumb"></div>
+              </div>
+            </div>
+            <div class="op-msg-row">
+              <span class="op-msg" id="opMsg">Isometric cutaway active — continuous gravity descent &amp; buoyant ascent synchronized.</span>
+              <span class="op-hint" data-i18n="opHint">DRAG TO ORBIT · SPACE PLAY/PAUSE</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="footer-bar">
+      <span data-i18n="footerLeft">PROCEDURAL 3D MODEL · 12 ROLLER GENERATORS · 10-TON BALLAST BLOCKS · PEHD SHAFT</span>
+      <span class="rev"><span data-i18n="footerRight">GIZA ENERGY LAB · REV A</span><span class="slashes">//////</span></span>
+    </footer>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    // =========================================================================
+    // 0. FULL INTERNATIONALIZATION DICTIONARY (EN / FR / AR)
+    // =========================================================================
+    const I18N = {
+      en: {
+        dir: 'ltr',
+        docTitle: 'FIG. 1 — Giza Gravity-Water Buoyancy Simulator',
+        webglTitle: 'WebGL Renderer Unavailable',
+        webglBody: 'Please enable hardware acceleration or use a modern WebGL2 browser to run Giza-GBES (FIG. 1).',
+        plate: 'PLATE',
+        fig1: 'FIG. 1',
+        kicker: 'GRAVITY-WATER BUOYANCY / ENERGY STORAGE SYSTEM',
+        brandTitle: 'Giza-GBES',
+        subtitle: 'CUTAWAY ISOMETRIC SIMULATOR · 120 MWH CAPACITY',
+        gridOutput: 'GRID OUTPUT',
+        scaleIdle: 'IDLE',
+        scaleRegen: 'REGEN',
+        scalePeak: 'PEAK',
+        unitId: 'UNIT ID',
+        runtime: 'RUNTIME',
+        statusLbl: 'STATUS',
+        siteLbl: 'SITE',
+        siteVal: 'GIZA · LAB 01',
+        cardGen: 'GENERATION',
+        unitMw: 'MW',
+        kineticTorque: 'KINETIC TORQUE',
+        descentTime: 'DESCENT TIME',
+        descentVal: '4H 47MIN',
+        regenBraking: 'REGEN BRAKING',
+        regenActive: 'ACTIVE',
+        regenStandby: 'STANDBY · 0%',
+        cardStorage: 'STORAGE',
+        totalCap: 'TOTAL CAPACITY',
+        totalCapVal: '120 MWH',
+        gridExport: 'GRID EXPORT',
+        roundTripEff: 'ROUND-TRIP EFF.',
+        cardRollers: 'ROLLERS',
+        rollerHarvesting: 'HARVESTING',
+        rollerDetached: 'DETACHED',
+        cardHydro: 'HYDRAULICS',
+        barHead: 'BAR HEAD',
+        pehdShaft: 'PEHD SHAFT',
+        pehdVal: 'Ø 4.5 M · 5M 47S',
+        displacement: 'DISPLACEMENT',
+        pumpFlow: 'PUMP FLOW',
+        cardAssemblies: 'ASSEMBLIES',
+        asmHero: 'HERO',
+        asmColumn: 'COLUMN',
+        asmRamp: 'RAMP',
+        asmRollers: 'ROLLERS',
+        asmReservoir: 'RESERVOIR',
+        asmExploded: 'EXPLODED',
+        cardDisplay: 'DISPLAY',
+        dispLabels: 'LABELS',
+        dispExploded: 'EXPLODED',
+        dispWater: 'WATER FLOW',
+        dispTurntable: 'TURNTABLE',
+        cardSubsystems: 'SUBSYSTEMS',
+        subName0: 'LIMESTONE SHELL',
+        subName1: 'PEHD WATER COLUMN',
+        subName2: 'HELICAL RAMP',
+        subName3: 'ROLLER GENERATORS',
+        subName4: 'BASE RESERVOIR',
+        subName5: 'POWER MODULE',
+        subDetached: ['EXPANDED', 'ELEVATED', 'DETACHED', 'OFFLINE', 'OFFSET', 'ISOLATED'],
+        subActive: ['CUTAWAY', 'BUOYANT', 'LOADED', '12 ACTIVE', 'FLOODED', 'EXPORT'],
+        subStatic: 'STATIC',
+        opModeKicker: 'OPERATING MODE',
+        cardOpLog: 'OPERATION LOG',
+        cycleRail: 'CYCLE START · · · FULL LOAD',
+        opHint: 'DRAG TO ORBIT · SPACE PLAY/PAUSE',
+        playTitle: 'Space to Play/Pause',
+        footerLeft: 'PROCEDURAL 3D MODEL · 12 ROLLER GENERATORS · 10-TON BALLAST BLOCKS · PEHD SHAFT',
+        footerRight: 'GIZA ENERGY LAB · REV A',
+        statusInspect: 'INSPECT',
+        modeExploded: 'EXPLODED VIEW',
+        sections: [
+          {
+            mode: 'FULL CYCLE',
+            detail: '10-ton ballast descent coupled with Ø 4.5m PEHD buoyant lift',
+            log: 'Cutaway isometric nominal — 16 ballast blocks descending, 8 buoyant cores ascending.',
+            status: 'NOMINAL'
+          },
+          {
+            mode: 'WATER COLUMN',
+            detail: 'Transparent Ø 4.5m PEHD shaft · 5m 47s hydrostatic buoyancy ascent',
+            log: 'Tracking white PEHD buoyant blocks rising through pressurized water column to apex transfer.',
+            status: 'ASCENDING'
+          },
+          {
+            mode: 'HELICAL RAMP',
+            detail: 'Continuous spiral trough · 10-ton slate ballast blocks · 4h 47min descent',
+            log: 'Following 10-ton ballast mass along stepped limestone spiral conveyor track.',
+            status: 'DESCENDING'
+          },
+          {
+            mode: 'GENERATORS',
+            detail: '12 silver-alloy kinetic roller generators · regenerative braking harvest',
+            log: 'Close-up on silver-alloy roller banks harvesting gravitational kinetic torque.',
+            status: 'PEAK LOAD'
+          },
+          {
+            mode: 'BASE RESERVOIR',
+            detail: 'Cutaway water basin, submersible feed pumps & 120 MWh power module',
+            log: 'Inspecting base reintroduction basin, submersible pump manifold & grid export cabinets.',
+            status: 'PUMPING'
+          },
+          {
+            mode: 'EXPLODED VIEW',
+            detail: '330° turntable inspection · shell quadrants, shaft & helical assemblies separated',
+            log: 'Mechanical subsystem separation active — full 330° architectural turntable sweep.',
+            status: 'INSPECT'
+          },
+          {
+            mode: 'REASSEMBLY',
+            detail: 'Synchronizing limestone shell, helical conveyor & central shaft to FIG. 1 datum',
+            log: 'Reassembling all subsystems smoothly into cutaway isometric hero datum.',
+            status: 'LOCKING'
+          }
+        ],
+        anchors: {
+          column:    { kicker: 'PEHD SHAFT · Ø 4.5M',     title: 'CENTRAL WATER COLUMN',    sub: 'Buoyant white blocks · 5m 47s ascent' },
+          ballast:   { kicker: 'GRAVITY MASS · ×16',      title: '10-TON BALLAST BLOCK',    sub: '4h 47min helical ramp descent' },
+          rollers:   { kicker: 'KINETIC HARVEST · ×12',   title: 'ROLLER GENERATOR ×12',    sub: 'Silver-alloy regenerative braking' },
+          shell:     { kicker: 'CUTAWAY MASONRY',         title: 'LIMESTONE SHELL CUTAWAY', sub: 'Stepped Giza sandstone terraces' },
+          pump:      { kicker: 'HYDROSTATIC FEED',        title: 'SUBMERSIBLE PUMP',        sub: 'Booster manifold to central shaft' },
+          reservoir: { kicker: 'REINTRODUCTION ZONE',     title: 'BASE RESERVOIR',          sub: 'Cutaway basin · buoyant core queue' },
+          power:     { kicker: 'GRID INTERFACE · 120MWH', title: 'POWER CONVERSION MODULE', sub: 'Inverters, battery rack & offload' }
+        }
+      },
+      fr: {
+        dir: 'ltr',
+        docTitle: 'FIG. 1 — Simulateur Gravité-Eau Pyramide de Gizeh',
+        webglTitle: 'Moteur WebGL Indisponible',
+        webglBody: 'Activez l’accélération matérielle ou utilisez un navigateur WebGL2 moderne pour lancer Giza-GBES (FIG. 1).',
+        plate: 'PLANCHE',
+        fig1: 'FIG. 1',
+        kicker: 'STOCKAGE D’ÉNERGIE / GRAVITÉ & POUSSÉE HYDROSTATIQUE',
+        brandTitle: 'Giza-GBES',
+        subtitle: 'SIMULATEUR ISOMÉTRIQUE EN COUPE · CAPACITÉ 120 MWH',
+        gridOutput: 'PUISSANCE RÉSEAU',
+        scaleIdle: 'VEILLE',
+        scaleRegen: 'RÉGÉN',
+        scalePeak: 'PIC',
+        unitId: 'UNITÉ',
+        runtime: 'CHRONO',
+        statusLbl: 'ÉTAT',
+        siteLbl: 'SITE',
+        siteVal: 'GIZEH · LABO 01',
+        cardGen: 'PRODUCTION',
+        unitMw: 'MW',
+        kineticTorque: 'COUPLE CINÉTIQUE',
+        descentTime: 'TEMPS DESCENTE',
+        descentVal: '4H 47MIN',
+        regenBraking: 'FREINAGE RÉGÉN.',
+        regenActive: 'ACTIF',
+        regenStandby: 'VEILLE · 0%',
+        cardStorage: 'STOCKAGE',
+        totalCap: 'CAPACITÉ TOTALE',
+        totalCapVal: '120 MWH',
+        gridExport: 'EXPORT RÉSEAU',
+        roundTripEff: 'RENDEMENT GLOBAL',
+        cardRollers: 'ROULEAUX',
+        rollerHarvesting: 'CAPTURE',
+        rollerDetached: 'DÉTACHÉS',
+        cardHydro: 'HYDRAULIQUE',
+        barHead: 'BAR HAUTEUR',
+        pehdShaft: 'PUITS PEHD',
+        pehdVal: 'Ø 4,5 M · 5M 47S',
+        displacement: 'DÉPLACEMENT',
+        pumpFlow: 'DÉBIT POMPES',
+        cardAssemblies: 'ASSEMBLAGES',
+        asmHero: 'VUE GLOBALE',
+        asmColumn: 'COLONNE',
+        asmRamp: 'RAMPE',
+        asmRollers: 'ROULEAUX',
+        asmReservoir: 'RÉSERVOIR',
+        asmExploded: 'ÉCLATÉ',
+        cardDisplay: 'AFFICHAGE',
+        dispLabels: 'ÉTIQUETTES',
+        dispExploded: 'VUE ÉCLATÉE',
+        dispWater: 'FLUX D’EAU',
+        dispTurntable: 'ROTATION',
+        cardSubsystems: 'SOUS-SYSTÈMES',
+        subName0: 'COQUE CALCAIRE',
+        subName1: 'COLONNE D’EAU PEHD',
+        subName2: 'RAMPE HÉLICOÏDALE',
+        subName3: 'ROULEAUX GÉNÉRATEURS',
+        subName4: 'RÉSERVOIR DE BASE',
+        subName5: 'MODULE PUISSANCE',
+        subDetached: ['DÉPLOYÉE', 'ÉLEVÉE', 'DÉTACHÉE', 'HORS LIGNE', 'DÉCALÉ', 'ISOLÉ'],
+        subActive: ['EN COUPE', 'FLOTTANT', 'CHARGÉE', '12 ACTIFS', 'REMPLI', 'EXPORT'],
+        subStatic: 'STATIQUE',
+        opModeKicker: 'MODE OPÉRATOIRE',
+        cardOpLog: 'JOURNAL OPÉRATEUR',
+        cycleRail: 'DÉBUT CYCLE · · · PLEINE CHARGE',
+        opHint: 'GLISSER POUR ORBITER · ESPACE LECTURE/PAUSE',
+        playTitle: 'Espace pour Lecture/Pause',
+        footerLeft: 'MODÈLE 3D PROCÉDURAL · 12 ROULEAUX GÉNÉRATEURS · BLOCS LEST 10 T · PUITS PEHD',
+        footerRight: 'LABO ÉNERGIE GIZEH · RÉV A',
+        statusInspect: 'INSPECTION',
+        modeExploded: 'VUE ÉCLATÉE',
+        sections: [
+          {
+            mode: 'CYCLE COMPLET',
+            detail: 'Descente des blocs de lest 10 t couplée à la remontée hydrostatique PEHD Ø 4,5 m',
+            log: 'Vue isométrique nominale — 16 blocs de lest en descente, 8 blocs flottants en ascension.',
+            status: 'NOMINAL'
+          },
+          {
+            mode: 'COLONNE D’EAU',
+            detail: 'Puits PEHD transparent Ø 4,5 m · ascension par poussée d’Archimède en 5m 47s',
+            log: 'Suivi des blocs blancs PEHD remontant dans la colonne pressurisée vers le transfert sommital.',
+            status: 'ASCENSION'
+          },
+          {
+            mode: 'RAMPE HÉLICOÏDALE',
+            detail: 'Goulotte spirale continue · blocs de lest 10 tonnes · descente en 4h 47min',
+            log: 'Suivi des masses de 10 tonnes descendant le long des gradins calcaires hélicoïdaux.',
+            status: 'DESCENTE'
+          },
+          {
+            mode: 'GÉNÉRATEURS',
+            detail: '12 rouleaux générateurs en alliage d’argent · freinage régénératif',
+            log: 'Gros plan sur les bancs de rouleaux convertissant l’énergie cinétique gravitationnelle.',
+            status: 'PIC CHARGE'
+          },
+          {
+            mode: 'RÉSERVOIR DE BASE',
+            detail: 'Bassin d’eau en coupe, pompes submersibles & module de conversion 120 MWh',
+            log: 'Inspection du bassin de réintroduction, des pompes d’alimentation et des onduleurs réseau.',
+            status: 'POMPAGE'
+          },
+          {
+            mode: 'VUE ÉCLATÉE',
+            detail: 'Rotation 330° · séparation mécanique de la coque, du puits central et de la spirale',
+            log: 'Séparation mécanique des sous-ensembles active — balayage architectural sur 330°.',
+            status: 'INSPECTION'
+          },
+          {
+            mode: 'RÉASSEMBLAGE',
+            detail: 'Resynchronisation de la coque calcaire, de la rampe et du puits sur le repère FIG. 1',
+            log: 'Réassemblage fluide de tous les sous-ensembles vers la vue isométrique initiale.',
+            status: 'VERROUILLAGE'
+          }
+        ],
+        anchors: {
+          column:    { kicker: 'PUITS PEHD · Ø 4,5 M',      title: 'COLONNE D’EAU CENTRALE',   sub: 'Blocs flottants blancs · 5m 47s' },
+          ballast:   { kicker: 'MASSE GRAVITAIRE · ×16',    title: 'BLOC DE LEST 10 TONNES',   sub: 'Descente hélicoïdale · 4h 47min' },
+          rollers:   { kicker: 'CAPTURE CINÉTIQUE · ×12',   title: 'ROULEAU GÉNÉRATEUR ×12',   sub: 'Alliage argent · freinage régén.' },
+          shell:     { kicker: 'MAÇONNERIE EN COUPE',       title: 'COQUE PYRAMIDE CALCAIRE',  sub: 'Gradins en pierre de Gizeh' },
+          pump:      { kicker: 'ALIMENTATION HYDROSTATIQUE',title: 'POMPE SUBMERSIBLE',        sub: 'Collecteur vers colonne centrale' },
+          reservoir: { kicker: 'ZONE DE RÉINTRODUCTION',    title: 'RÉSERVOIR DE BASE',        sub: 'Bassin en coupe · file de blocs' },
+          power:     { kicker: 'INTERFACE RÉSEAU · 120MWH', title: 'MODULE DE CONVERSION',     sub: 'Onduleurs, batteries & transfert' }
+        }
+      },
+      ar: {
+        dir: 'rtl',
+        docTitle: 'شكل 1 — محاكي تخزين الطاقة بالجاذبية والطفو المائي في هرم الجيزة',
+        webglTitle: 'محرك WebGL غير متاح',
+        webglBody: 'يرجى تفعيل تسريع العتاد أو استخدام متصفح حديث يدعم WebGL2 لتشغيل محاكي Giza-GBES.',
+        plate: 'لوحة',
+        fig1: 'شكل 1',
+        kicker: 'نظام تخزين الطاقة / الجاذبية والطفو الهيدروستاتيكي',
+        brandTitle: 'جيزة-GBES',
+        subtitle: 'محاكي مقطعي ثلاثي الأبعاد · سعة 120 ميغاواط ساعي',
+        gridOutput: 'إنتاج الشبكة',
+        scaleIdle: 'خمول',
+        scaleRegen: 'استرجاع',
+        scalePeak: 'ذروة',
+        unitId: 'الوحدة',
+        runtime: 'الزمن',
+        statusLbl: 'الحالة',
+        siteLbl: 'الموقع',
+        siteVal: 'الجيزة · مختبر 01',
+        cardGen: 'التوليد',
+        unitMw: 'MW',
+        kineticTorque: 'العزم الحركي',
+        descentTime: 'زمن الهبوط',
+        descentVal: '4 س 47 د',
+        regenBraking: 'الكبح الاسترجاعي',
+        regenActive: 'نشط',
+        regenStandby: 'استعداد · 0%',
+        cardStorage: 'التخزين',
+        totalCap: 'السعة الإجمالية',
+        totalCapVal: '120 MWH',
+        gridExport: 'تصدير الشبكة',
+        roundTripEff: 'كفاءة الدورة',
+        cardRollers: 'المولدات الدوارة',
+        rollerHarvesting: 'جاري الحصاد',
+        rollerDetached: 'مفصولة',
+        cardHydro: 'الهيدروليك',
+        barHead: 'بار ضغط',
+        pehdShaft: 'عمود PEHD',
+        pehdVal: 'قطر 4.5 م · 5د 47ث',
+        displacement: 'الإزاحة المائية',
+        pumpFlow: 'تدفق المضخات',
+        cardAssemblies: 'الأقسام',
+        asmHero: 'نظرة عامة',
+        asmColumn: 'العمود',
+        asmRamp: 'المنحدر',
+        asmRollers: 'البكرات',
+        asmReservoir: 'الخزان',
+        asmExploded: 'مفكك',
+        cardDisplay: 'خيارات العرض',
+        dispLabels: 'التسميات',
+        dispExploded: 'عرض مفكك',
+        dispWater: 'تدفق الماء',
+        dispTurntable: 'دوران',
+        cardSubsystems: 'الأنظمة الفرعية',
+        subName0: 'الهيكل الجيري',
+        subName1: 'عمود الماء PEHD',
+        subName2: 'المنحدر الحلزوني',
+        subName3: 'المولدات الدوارة',
+        subName4: 'الخزان القاعدي',
+        subName5: 'وحدة تحويل الطاقة',
+        subDetached: ['ممدد', 'مرفوع', 'مفصول', 'متوقف', 'مُزاح', 'معزول'],
+        subActive: ['مقطعي', 'طافٍ', 'مُحمّل', '12 نشط', 'مغمور', 'تصدير'],
+        subStatic: 'ثابت',
+        opModeKicker: 'وضع التشغيل',
+        cardOpLog: 'سجل التشغيل',
+        cycleRail: 'بداية الدورة · · · الحمل الكامل',
+        opHint: 'اسحب للتدوير · مسافة للتشغيل والإيقاف',
+        playTitle: 'مسافة للتشغيل / الإيقاف',
+        footerLeft: 'نموذج ثلاثي الأبعاد إجرائي · 12 مولداً دواراً · كتل ثقل 10 أطنان · عمود PEHD',
+        footerRight: 'مختبر طاقة الجيزة · إصدار A',
+        statusInspect: 'فحص',
+        modeExploded: 'عرض مفكك',
+        sections: [
+          {
+            mode: 'الدورة الكاملة',
+            detail: 'هبوط كتل ثقل 10 أطنان مقترن بصعود كتل PEHD الطافية بقطر 4.5 م',
+            log: 'العرض المقطعي نشط — 16 كتلة ثقل تهبط و8 كتل طافية تصعد بتزامن مستمر.',
+            status: 'طبيعي'
+          },
+          {
+            mode: 'عمود الماء',
+            detail: 'عمود PEHD شفاف بقطر 4.5 م · صعود بالطفو الهيدروستاتيكي خلال 5د 47ث',
+            log: 'تتبع صعود كتل البولي إيثيلين البيضاء داخل العمود المائي المضغوط نحو قمة التحويل.',
+            status: 'صعود'
+          },
+          {
+            mode: 'المنحدر الحلزوني',
+            detail: 'مسار لولبي متصل · كتل ثقل 10 أطنان · زمن الهبوط 4 ساعات و47 دقيقة',
+            log: 'متابعة حركة كتل الثقل على المسار الحلزوني المحيط بمدرجات الحجر الجيري.',
+            status: 'هبوط'
+          },
+          {
+            mode: 'المولدات الدوارة',
+            detail: '12 بكرة مولدة من سبيكة فضية · استخلاص الطاقة عبر الكبح الاسترجاعي',
+            log: 'لقطة مقربة للبكرات الدوارة أثناء توليد الكهرباء من وزن الكتل الهابطة.',
+            status: 'ذروة الحمل'
+          },
+          {
+            mode: 'الخزان القاعدي',
+            detail: 'حوض مائي مقطعي، مضخات غاطسة ووحدة تحويل طاقة بسعة 120 ميغاواط ساعي',
+            log: 'فحص حوض إعادة إدخال الكتل، شبكة المضخات الغاطسة وخزائن التصدير للشبكة.',
+            status: 'ضخ مائي'
+          },
+          {
+            mode: 'العرض المفكك',
+            detail: 'دوران بزاوية 330° · فصل ميكانيكي للهيكل والعمود المائي والمنحدر الحلزوني',
+            log: 'تفعيل الفصل الميكانيكي للمكونات مع جولة معمارية شاملة بزاوية 330 درجة.',
+            status: 'فحص'
+          },
+          {
+            mode: 'إعادة التجميع',
+            detail: 'مزامنة الهيكل الجيري والمنحدر والعمود المركزي للعودة إلى وضعية الشكل 1',
+            log: 'إعادة تجميع كافة الأنظمة بسلاسة إلى المشهد المقطعي الأساسي.',
+            status: 'تثبيت'
+          }
+        ],
+        anchors: {
+          column:    { kicker: 'عمود PEHD · قطر 4.5 م',     title: 'عمود الماء المركزي',     sub: 'كتل بيضاء طافية · صعود 5د 47ث' },
+          ballast:   { kicker: 'كتلة جاذبية · ×16',         title: 'كتلة ثقل 10 أطنان',      sub: 'هبوط حلزوني · 4 س 47 د' },
+          rollers:   { kicker: 'حصاد حركي · ×12',           title: 'مولد دوار ×12',          sub: 'سبيكة فضية · كبح استرجاعي' },
+          shell:     { kicker: 'قطاع معماري',               title: 'هيكل الهرم الجيري',      sub: 'مدرجات حجر الجيزة المقطعي' },
+          pump:      { kicker: 'تغذية هيدروستاتيكية',       title: 'مضخة غاطسة',             sub: 'أنابيب دفع نحو العمود المركزي' },
+          reservoir: { kicker: 'منطقة إعادة الإدخال',       title: 'الخزان القاعدي',         sub: 'حوض مقطعي · اصطفاف الكتل الطافية' },
+          power:     { kicker: 'ربط الشبكة · 120 MWH',      title: 'وحدة تحويل الطاقة',      sub: 'محولات، بطاريات ومنصة التفريغ' }
+        }
+      }
+    };
+
+    let currentLang = (() => {
+      try {
+        const saved = localStorage.getItem('giza_gbes_lang');
+        if (saved && I18N[saved]) return saved;
+      } catch {}
+      const nav = (navigator.language || 'en').toLowerCase();
+      if (nav.startsWith('fr')) return 'fr';
+      if (nav.startsWith('ar')) return 'ar';
+      return 'en';
+    })();
+
+    // =========================================================================
+    // 1. CONSTANTS, TOUR KEYFRAME TABLE (TR) & SOFTWARE-WEBGL GUARD
+    // =========================================================================
+    const DURATION = 25.0;
+    const TWO_PI = Math.PI * 2;
+
+    const SECTIONS = [
+      { id: 'HERO',      start: 0.0,  end: 3.5,  dotColor: '#1f78b4', labels: ['column', 'ballast', 'shell', 'reservoir'] },
+      { id: 'COLUMN',    start: 3.5,  end: 7.5,  dotColor: '#4db8e8', labels: ['column', 'ballast', 'pump'] },
+      { id: 'RAMP',      start: 7.5,  end: 11.5, dotColor: '#1f78b4', labels: ['ballast', 'shell', 'rollers'] },
+      { id: 'ROLLERS',   start: 11.5, end: 15.0, dotColor: '#e05a3a', labels: ['rollers', 'ballast', 'power'] },
+      { id: 'RESERVOIR', start: 15.0, end: 18.5, dotColor: '#2a8a5e', labels: ['reservoir', 'pump', 'power', 'column'] },
+      { id: 'EXPLODED',  start: 18.5, end: 22.5, dotColor: '#e05a3a', labels: ['shell', 'column', 'rollers', 'power'] },
+      { id: 'HERO',      start: 22.5, end: 25.0, dotColor: '#1f78b4', labels: ['column', 'ballast', 'shell', 'reservoir'] }
+    ];
+
+    // Keyframe table TR — smoothstep-eased interpolation drives camera & machine
+    // Note: t=0 and t=25 match identically (turn=0 === turn=2*PI mod 2*PI)
+    const TR = [
+      // t,   dist,  az,     el,    tx,    ty,   turn,          cutaway, colLift, rampHi, expl
+      [0.0,   27.4,  0.785,  0.41,  0.15,  4.05, 0.0,           1.0,     0.0,     0.0,    0.0],
+      [3.1,   26.8,  0.820,  0.40,  0.15,  4.05, 0.0,           1.0,     0.0,     0.0,    0.0],
+      [4.4,   15.2,  0.720,  0.29,  0.00,  5.05, 0.0,           1.0,     0.0,     0.0,    0.0],
+      [7.0,   15.8,  0.840,  0.34,  0.00,  5.75, 0.0,           1.0,     0.0,     0.0,    0.0],
+      [8.4,   18.8,  1.420,  0.54,  0.30,  4.15, 0.0,           1.0,     0.0,     1.0,    0.0],
+      [11.0,  18.2,  1.880,  0.50,  0.20,  3.65, 0.0,           1.0,     0.0,     1.0,    0.0],
+      [12.3,  12.6,  0.180,  0.38,  2.75,  3.35, 0.0,           1.0,     0.0,     0.8,    0.0],
+      [14.5,  12.2, -0.260,  0.34,  3.05,  2.85, 0.0,           1.0,     0.0,     0.8,    0.0],
+      [15.8,  15.8,  0.620,  0.27,  1.65,  1.35, 0.0,           1.0,     0.0,     0.2,    0.0],
+      [18.0,  16.4,  0.940,  0.26,  1.45,  1.25, 0.0,           1.0,     0.0,     0.2,    0.0],
+      [19.3,  31.0,  0.785,  0.44,  0.00,  4.65, 0.85,          1.0,     1.0,     0.4,    1.0],
+      [22.2,  31.0,  0.785,  0.44,  0.00,  4.65, 5.76,          1.0,     1.0,     0.4,    1.0],
+      [23.8,  28.0,  0.785,  0.42,  0.15,  4.15, TWO_PI,        1.0,     0.0,     0.0,    0.0],
+      [25.0,  27.4,  0.785,  0.41,  0.15,  4.05, TWO_PI,        1.0,     0.0,     0.0,    0.0]
+    ];
+
+    function smoothstep(x) {
+      const c = Math.max(0, Math.min(1, x));
+      return c * c * (3 - 2 * c);
+    }
+
+    function sampleTR(t) {
+      const tt = ((t % DURATION) + DURATION) % DURATION;
+      let i = 0;
+      while (i < TR.length - 2 && TR[i + 1][0] <= tt) i++;
+      const a = TR[i];
+      const b = TR[i + 1];
+      const span = Math.max(0.0001, b[0] - a[0]);
+      const f = smoothstep((tt - a[0]) / span);
+      return {
+        dist: a[1] + (b[1] - a[1]) * f,
+        az: a[2] + (b[2] - a[2]) * f,
+        el: a[3] + (b[3] - a[3]) * f,
+        tx: a[4] + (b[4] - a[4]) * f,
+        ty: a[5] + (b[5] - a[5]) * f,
+        turn: a[6] + (b[6] - a[6]) * f,
+        cutaway: a[7] + (b[7] - a[7]) * f,
+        colLift: a[8] + (b[8] - a[8]) * f,
+        rampHi: a[9] + (b[9] - a[9]) * f,
+        expl: a[10] + (b[10] - a[10]) * f
+      };
+    }
+
+    function getSectionIndex(t) {
+      const tt = ((t % DURATION) + DURATION) % DURATION;
+      for (let i = 0; i < SECTIONS.length; i++) {
+        if (tt >= SECTIONS[i].start && tt < SECTIONS[i].end) return i;
+      }
+      return 0;
+    }
+
+    const isSoftwareGl = (() => {
+      try {
+        const probe = document.createElement('canvas');
+        const gl = probe.getContext('webgl2') || probe.getContext('webgl');
+        if (!gl) return true;
+        const ext = gl.getExtension('WEBGL_debug_renderer_info');
+        const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+        const gpu = String(gl.getParameter(param) || '');
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+        return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+      } catch {
+        return true;
+      }
+    })();
+
+    if (isSoftwareGl) {
+      document.body.classList.add('software-gl');
+    }
+
+    // =========================================================================
+    // 2. STATIC HUD DOM INITIALIZATION
+    // =========================================================================
+    const gridMeterEl = document.getElementById('gridMeter');
+    const meterCells = [];
+    for (let i = 0; i < 50; i++) {
+      const d = document.createElement('div');
+      d.className = 'm-cell';
+      gridMeterEl.appendChild(d);
+      meterCells.push(d);
+    }
+
+    const regMarksEl = document.getElementById('regMarks');
+    for (let i = 0; i < 28; i++) {
+      const s = document.createElement('span');
+      s.textContent = '+';
+      regMarksEl.appendChild(s);
+    }
+
+    const storBarEl = document.getElementById('storBar');
+    const storCells = [];
+    for (let i = 0; i < 10; i++) {
+      const s = document.createElement('span');
+      storBarEl.appendChild(s);
+      storCells.push(s);
+    }
+
+    const rollerBarsEl = document.getElementById('rollerBars');
+    const rollerFills = [];
+    const rollerVals = [];
+    for (let i = 0; i < 6; i++) {
+      const row = document.createElement('div');
+      row.className = 'r-row';
+      row.innerHTML = `<span class="r-id">G${i + 1}</span><div class="r-track"><div class="r-fill"></div></div><span class="r-val">0.0 MW</span>`;
+      rollerBarsEl.appendChild(row);
+      rollerFills.push(row.querySelector('.r-fill'));
+      rollerVals.push(row.querySelector('.r-val'));
+    }
+
+    const scrubTicksEl = document.getElementById('scrubTicks');
+    for (let i = 1; i < SECTIONS.length; i++) {
+      const tick = document.createElement('div');
+      tick.className = 'scrub-tick';
+      tick.style.left = `${(SECTIONS[i].start / DURATION) * 100}%`;
+      scrubTicksEl.appendChild(tick);
+    }
+
+    // Cached HUD element handles
+    const ui = {
+      gridOutVal: document.getElementById('gridOutVal'),
+      runtimeVal: document.getElementById('runtimeVal'),
+      statusDot: document.getElementById('statusDot'),
+      statusText: document.getElementById('statusText'),
+      genMw: document.getElementById('genMw'),
+      genTorque: document.getElementById('genTorque'),
+      regenStatus: document.getElementById('regenStatus'),
+      genChart: document.getElementById('genChart'),
+      storPct: document.getElementById('storPct'),
+      gridExport: document.getElementById('gridExport'),
+      storEff: document.getElementById('storEff'),
+      rollerState: document.getElementById('rollerState'),
+      hydroArc: document.getElementById('hydroArc'),
+      hydroBar: document.getElementById('hydroBar'),
+      hydroDisp: document.getElementById('hydroDisp'),
+      hydroFlow: document.getElementById('hydroFlow'),
+      modeTitle: document.getElementById('modeTitle'),
+      modeDetail: document.getElementById('modeDetail'),
+      opMsg: document.getElementById('opMsg'),
+      timecode: document.getElementById('timecode'),
+      scrubFill: document.getElementById('scrubFill'),
+      scrubThumb: document.getElementById('scrubThumb'),
+      scrubber: document.getElementById('scrubber'),
+      playBtn: document.getElementById('playBtn'),
+      playIcon: document.getElementById('playIcon'),
+      assemblyBtns: Array.from(document.querySelectorAll('#assemblyBtns .hud-btn')),
+      togLabels: document.getElementById('togLabels'),
+      togExploded: document.getElementById('togExploded'),
+      togWater: document.getElementById('togWater'),
+      togTurntable: document.getElementById('togTurntable'),
+      subs: [0, 1, 2, 3, 4, 5].map(i => document.getElementById(`sub${i}`)),
+      leadersSvg: document.getElementById('leaders'),
+      tagsLayer: document.getElementById('tags')
+    };
+    const chartCtx = ui.genChart.getContext('2d');
+
+    // =========================================================================
+    // 3. THREE.JS RENDERER, SCENE, ENVIRONMENT & LIGHTING
+    // =========================================================================
+    const canvas = document.getElementById('gl');
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: !isSoftwareGl,
+        alpha: true,
+        powerPreference: 'high-performance'
+      });
+    } catch {
+      document.getElementById('webgl-fallback').style.display = 'flex';
+      throw new Error('WebGL initialization failed');
+    }
+
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 1.06;
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = !isSoftwareGl;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.setClearColor(0x000000, 0);
+
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+    });
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0xf3efe6, 0.0085);
+
+    const camera = new THREE.PerspectiveCamera(28, window.innerWidth / window.innerHeight, 0.25, 160);
+
+    // Studio RoomEnvironment via PMREM for metallic & glass reflections
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.72;
+    pmrem.dispose();
+
+    // 3-Point Architectural Lighting Rig
+    const hemiLight = new THREE.HemisphereLight(0xdcebf7, 0xd8c4a2, 0.92);
+    hemiLight.position.set(0, 30, 0);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfff5e4, 2.05);
+    keyLight.position.set(16, 26, 13);
+    keyLight.castShadow = !isSoftwareGl;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 4;
+    keyLight.shadow.camera.far = 56;
+    const sd = 12.5;
+    keyLight.shadow.camera.left = -sd;
+    keyLight.shadow.camera.right = sd;
+    keyLight.shadow.camera.top = sd;
+    keyLight.shadow.camera.bottom = -sd;
+    keyLight.shadow.bias = -0.0005;
+    keyLight.shadow.normalBias = 0.025;
+    keyLight.shadow.radius = 3.2;
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0xbcdaf2, 0.75);
+    fillLight.position.set(-18, 12, 14);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0xffeed4, 0.55);
+    rimLight.position.set(-10, 16, -18);
+    scene.add(rimLight);
+
+    // =========================================================================
+    // 4. PROCEDURAL CANVAS TEXTURES (ZERO EXTERNAL ASSETS)
+    // =========================================================================
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+    function makeLimestoneTextures() {
+      const size = 512;
+      const cCol = document.createElement('canvas');
+      cCol.width = cCol.height = size;
+      const ctx = cCol.getContext('2d');
+
+      const cBmp = document.createElement('canvas');
+      cBmp.width = cBmp.height = size;
+      const btx = cBmp.getContext('2d');
+
+      ctx.fillStyle = '#d9bf93';
+      ctx.fillRect(0, 0, size, size);
+      btx.fillStyle = '#888888';
+      btx.fillRect(0, 0, size, size);
+
+      // Sedimentary grain + warm sandstone variation
+      let seed = 4217;
+      const rand = () => {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      };
+
+      for (let y = 0; y < size; y += 2) {
+        const v = (rand() - 0.5) * 14;
+        ctx.fillStyle = `rgba(${180 + v}, ${152 + v}, ${108 + v}, 0.12)`;
+        ctx.fillRect(0, y, size, 2);
+      }
+      for (let i = 0; i < 4200; i++) {
+        const x = rand() * size;
+        const y = rand() * size;
+        const r = 1 + rand() * 3.2;
+        const dark = rand() > 0.45;
+        ctx.fillStyle = dark ? 'rgba(128,101,64,0.12)' : 'rgba(252,243,222,0.16)';
+        ctx.fillRect(x, y, r, r * 0.7);
+        btx.fillStyle = dark ? 'rgba(70,70,70,0.22)' : 'rgba(210,210,210,0.22)';
+        btx.fillRect(x, y, r, r * 0.7);
+      }
+
+      // Ashlar stone course lines
+      const rows = 8;
+      const rowH = size / rows;
+      ctx.strokeStyle = 'rgba(116, 92, 60, 0.36)';
+      ctx.lineWidth = 2.5;
+      btx.strokeStyle = '#383838';
+      btx.lineWidth = 3;
+      for (let r = 0; r < rows; r++) {
+        const yy = r * rowH;
+        ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(size, yy); ctx.stroke();
+        btx.beginPath(); btx.moveTo(0, yy); btx.lineTo(size, yy); btx.stroke();
+        const cols = 4;
+        const offset = (r % 2) * (size / (cols * 2));
+        for (let c = 0; c < cols; c++) {
+          const xx = (c * (size / cols) + offset) % size;
+          ctx.beginPath(); ctx.moveTo(xx, yy); ctx.lineTo(xx, yy + rowH); ctx.stroke();
+          btx.beginPath(); btx.moveTo(xx, yy); btx.lineTo(xx, yy + rowH); btx.stroke();
+        }
+      }
+
+      const map = new THREE.CanvasTexture(cCol);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.anisotropy = maxAniso;
+
+      const bump = new THREE.CanvasTexture(cBmp);
+      bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+      bump.anisotropy = maxAniso;
+      return { map, bump };
+    }
+
+    function makeRampTextures() {
+      const w = 512, h = 256;
+      const cCol = document.createElement('canvas');
+      cCol.width = w; cCol.height = h;
+      const ctx = cCol.getContext('2d');
+
+      const cBmp = document.createElement('canvas');
+      cBmp.width = w; cBmp.height = h;
+      const btx = cBmp.getContext('2d');
+
+      ctx.fillStyle = '#1f78b4';
+      ctx.fillRect(0, 0, w, h);
+      btx.fillStyle = '#808080';
+      btx.fillRect(0, 0, w, h);
+
+      // Transverse conveyor traction ribs
+      for (let x = 0; x < w; x += 16) {
+        ctx.fillStyle = '#165a88';
+        ctx.fillRect(x, 0, 5, h);
+        ctx.fillStyle = '#2d8ac8';
+        ctx.fillRect(x + 5, 0, 3, h);
+
+        btx.fillStyle = '#404040';
+        btx.fillRect(x, 0, 5, h);
+        btx.fillStyle = '#c8c8c8';
+        btx.fillRect(x + 5, 0, 4, h);
+      }
+
+      // Metallic wheel guide stripes along edges
+      ctx.fillStyle = 'rgba(210, 232, 248, 0.25)';
+      ctx.fillRect(0, 20, w, 12);
+      ctx.fillRect(0, h - 32, w, 12);
+
+      const map = new THREE.CanvasTexture(cCol);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.repeat.set(36, 1);
+      map.anisotropy = maxAniso;
+
+      const bump = new THREE.CanvasTexture(cBmp);
+      bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+      bump.repeat.set(36, 1);
+      bump.anisotropy = maxAniso;
+      return { map, bump };
+    }
+
+    function makeBrushedMetalBump() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y++) {
+        const g = 108 + Math.floor(Math.sin(y * 1.9) * 18 + ((y * 73) % 24));
+        ctx.fillStyle = `rgb(${g},${g},${g})`;
+        ctx.fillRect(0, y, 256, 1);
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = maxAniso;
+      return t;
+    }
+
+    function makeStageFloorTexture() {
+      const s = 1024;
+      const c = document.createElement('canvas');
+      c.width = c.height = s;
+      const ctx = c.getContext('2d');
+      const cx = s / 2, cy = s / 2;
+
+      ctx.clearRect(0, 0, s, s);
+
+      // Soft radial contact shadow under pyramid base
+      const grad = ctx.createRadialGradient(cx, cy, s * 0.08, cx, cy, s * 0.44);
+      grad.addColorStop(0.0, 'rgba(72, 58, 38, 0.30)');
+      grad.addColorStop(0.48, 'rgba(72, 58, 38, 0.16)');
+      grad.addColorStop(0.72, 'rgba(72, 58, 38, 0.04)');
+      grad.addColorStop(1.0, 'rgba(72, 58, 38, 0.0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, s, s);
+
+      // Architectural scale & compass rings
+      ctx.strokeStyle = 'rgba(92, 107, 115, 0.24)';
+      ctx.lineWidth = 1.5;
+      [0.37, 0.43, 0.465].forEach((rf, idx) => {
+        ctx.beginPath();
+        if (idx === 1) ctx.setLineDash([6, 8]);
+        else ctx.setLineDash([]);
+        ctx.arc(cx, cy, s * rf, 0, TWO_PI);
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+
+      // Degree ticks
+      for (let deg = 0; deg < 360; deg += 5) {
+        const a = (deg * Math.PI) / 180;
+        const major = deg % 30 === 0;
+        const r0 = s * 0.465;
+        const r1 = s * (major ? 0.484 : 0.474);
+        ctx.strokeStyle = major ? 'rgba(31, 120, 180, 0.45)' : 'rgba(92, 107, 115, 0.22)';
+        ctx.lineWidth = major ? 2 : 1;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+        ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+        ctx.stroke();
+      }
+
+      // Subtle crosshair axes
+      ctx.strokeStyle = 'rgba(92, 107, 115, 0.16)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(cx - s * 0.48, cy); ctx.lineTo(cx + s * 0.48, cy);
+      ctx.moveTo(cx, cy - s * 0.48); ctx.lineTo(cx, cy + s * 0.48);
+      ctx.stroke();
+
+      // North marker
+      ctx.fillStyle = 'rgba(27, 38, 44, 0.55)';
+      ctx.font = '600 22px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('N', cx, cy - s * 0.49);
+      ctx.fillText('S', cx, cy + s * 0.49);
+      ctx.fillText('E', cx + s * 0.49, cy);
+      ctx.fillText('W', cx - s * 0.49, cy);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      return tex;
+    }
+
+    const stoneTex = makeLimestoneTextures();
+    const rampTex = makeRampTextures();
+    const metalBump = makeBrushedMetalBump();
+    const stageTex = makeStageFloorTexture();
+
+    // =========================================================================
+    // 5. SHARED PBR MATERIALS
+    // =========================================================================
+    const matLimestone = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: stoneTex.map,
+      bumpMap: stoneTex.bump,
+      bumpScale: 0.045,
+      roughness: 0.86,
+      metalness: 0.02
+    });
+
+    const matLimestoneSolid = new THREE.MeshStandardMaterial({
+      color: 0xd9be90,
+      map: stoneTex.map,
+      bumpMap: stoneTex.bump,
+      bumpScale: 0.04,
+      roughness: 0.85,
+      metalness: 0.02
+    });
+
+    const matConcrete = new THREE.MeshStandardMaterial({
+      color: 0xc2bcb0,
+      roughness: 0.82,
+      metalness: 0.05
+    });
+
+    const matRampBlue = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: rampTex.map,
+      bumpMap: rampTex.bump,
+      bumpScale: 0.028,
+      roughness: 0.42,
+      metalness: 0.18,
+      side: THREE.DoubleSide
+    });
+
+    const matSteelDark = new THREE.MeshStandardMaterial({
+      color: 0x39454e,
+      roughness: 0.42,
+      metalness: 0.72,
+      side: THREE.DoubleSide
+    });
+
+    const matSilverAlloy = new THREE.MeshPhysicalMaterial({
+      color: 0xd8dfe4,
+      metalness: 0.90,
+      roughness: 0.22,
+      bumpMap: metalBump,
+      bumpScale: 0.012,
+      clearcoat: 0.25,
+      clearcoatRoughness: 0.2
+    });
+
+    const matCopper = new THREE.MeshStandardMaterial({
+      color: 0xc57845,
+      metalness: 0.85,
+      roughness: 0.28
+    });
+
+    const matBallastBody = new THREE.MeshStandardMaterial({
+      color: 0x45525c,
+      roughness: 0.56,
+      metalness: 0.28
+    });
+
+    const matBallastTrim = new THREE.MeshStandardMaterial({
+      color: 0x8ea0ac,
+      roughness: 0.34,
+      metalness: 0.76
+    });
+
+    const matPehdWhite = new THREE.MeshStandardMaterial({
+      color: 0xf7fafc,
+      roughness: 0.34,
+      metalness: 0.04
+    });
+
+    const matGlassShaft = new THREE.MeshPhysicalMaterial({
+      color: 0xdbf4ff,
+      roughness: 0.08,
+      metalness: 0.0,
+      ior: 1.48,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.06,
+      transmission: isSoftwareGl ? 0 : 0.62,
+      thickness: 0.4,
+      transparent: true,
+      opacity: isSoftwareGl ? 0.34 : 0.46,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+
+    const matWaterVolume = new THREE.MeshPhysicalMaterial({
+      color: 0x58c2ec,
+      roughness: 0.14,
+      metalness: 0.0,
+      transparent: true,
+      opacity: 0.26,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+
+    // Animated PBR reservoir water surface via onBeforeCompile
+    const waterUniforms = { uTime: { value: 0 }, uFlow: { value: 1.0 } };
+    const matWaterSurface = new THREE.MeshPhysicalMaterial({
+      color: 0x5ec7ef,
+      roughness: 0.10,
+      metalness: 0.05,
+      clearcoat: 0.9,
+      clearcoatRoughness: 0.08,
+      transparent: true,
+      opacity: 0.58,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    matWaterSurface.onBeforeCompile = (shader) => {
+      shader.uniforms.uTime = waterUniforms.uTime;
+      shader.uniforms.uFlow = waterUniforms.uFlow;
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', `#include <common>\nuniform float uTime;\nuniform float uFlow;`)
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+           float rDist = length(transformed.xz);
+           float w1 = sin(rDist * 3.8 - uTime * 3.2) * 0.022;
+           float w2 = cos(transformed.x * 2.7 + transformed.z * 2.3 + uTime * 2.4) * 0.014;
+           transformed.y += (w1 + w2) * uFlow;`
+        );
+    };
+
+    const matCabinetWhite = new THREE.MeshStandardMaterial({
+      color: 0xe6e9ec,
+      roughness: 0.42,
+      metalness: 0.18
+    });
+
+    const matCoralAccent = new THREE.MeshStandardMaterial({
+      color: 0xe05a3a,
+      roughness: 0.40,
+      metalness: 0.15
+    });
+
+    // =========================================================================
+    // 6. HELICAL PATH MATHEMATICS (SHARED BY RAMP, BLOCKS, ROLLERS & SHELL)
+    // =========================================================================
+    const HELIX_TURNS = 3.25;
+    const HELIX_Y_TOP = 8.10;
+    const HELIX_Y_BOT = 0.92;
+    const HELIX_R_TOP = 1.82;
+    const HELIX_R_BOT = 5.62;
+    // Start at theta = -0.5*PI (back-right) and wind +3.25 turns so it ends at theta = +6.0*PI (front-right +X!)
+    const HELIX_THETA_START = -Math.PI * 0.5;
+    const HELIX_THETA_SPAN = HELIX_TURNS * TWO_PI; // ends at 6.0 * PI (= 0 mod 2PI, +X front-right!)
+
+    function helixPos(u, out) {
+      const th = HELIX_THETA_START + u * HELIX_THETA_SPAN;
+      const r = HELIX_R_TOP + (HELIX_R_BOT - HELIX_R_TOP) * u;
+      const y = HELIX_Y_TOP + (HELIX_Y_BOT - HELIX_Y_TOP) * u;
+      out.set(Math.cos(th) * r, y, Math.sin(th) * r);
+      return out;
+    }
+
+    function helixTheta(u) {
+      return HELIX_THETA_START + u * HELIX_THETA_SPAN;
+    }
+
+    function helixRadius(u) {
+      return HELIX_R_TOP + (HELIX_R_BOT - HELIX_R_TOP) * u;
+    }
+
+    function normAngle(a) {
+      return ((a % TWO_PI) + TWO_PI) % TWO_PI;
+    }
+
+    // Front 90° cutaway wedge is theta in (0.04, PI/2 - 0.04) (+X, +Z quadrant)
+    function inCutawayWedge(theta, margin = 0.035) {
+      const a = normAngle(theta);
+      return a > margin && a < Math.PI * 0.5 - margin;
+    }
+
+    // =========================================================================
+    // 7. BUILD THE PROCEDURAL 3D MACHINE (GIZA-GBES)
+    // =========================================================================
+    const machineRoot = new THREE.Group();
+    scene.add(machineRoot);
+
+    // Ground Stage (Compass rings + Contact shadow)
+    const stagePlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(24, 24),
+      new THREE.MeshBasicMaterial({
+        map: stageTex,
+        transparent: true,
+        depthWrite: false
+      })
+    );
+    stagePlane.rotation.x = -Math.PI / 2;
+    stagePlane.position.y = 0.01;
+    machineRoot.add(stagePlane);
+
+    // Shadow-receiving invisible matte catcher slightly below stage rings
+    const shadowCatcher = new THREE.Mesh(
+      new THREE.PlaneGeometry(28, 28),
+      new THREE.ShadowMaterial({ opacity: 0.14 })
+    );
+    shadowCatcher.rotation.x = -Math.PI / 2;
+    shadowCatcher.position.y = 0.004;
+    shadowCatcher.receiveShadow = true;
+    machineRoot.add(shadowCatcher);
+
+    // Explodable Subsystem Groups
+    const shellLeftGroup = new THREE.Group();   // x <= 0, z >= 0 (front-left)
+    const shellBackGroup = new THREE.Group();   // x <= 0, z <= 0 (back)
+    const shellRightGroup = new THREE.Group();  // x >= 0, z <= 0 (front-right)
+    const apexGroup = new THREE.Group();        // top pyramidion + transfer chamber
+    const columnGroup = new THREE.Group();      // central PEHD water column + bubbles + blocks
+    const rampGroup = new THREE.Group();        // blue helical ramp + rails + ballast + rollers
+    const reservoirGroup = new THREE.Group();   // base reservoir + submersible pumps
+    const powerGroup = new THREE.Group();       // offload platform + power conversion module
+
+    machineRoot.add(
+      shellLeftGroup,
+      shellBackGroup,
+      shellRightGroup,
+      apexGroup,
+      columnGroup,
+      rampGroup,
+      reservoirGroup,
+      powerGroup
+    );
+
+    // -------------------------------------------------------------------------
+    // 7A. LIMESTONE PYRAMID SHELL (STEPPED CUTAWAY, INSTANCED MASONRY BLOCKS)
+    // -------------------------------------------------------------------------
+    function buildLimestoneShell() {
+      const blocksLeft = [];
+      const blocksBack = [];
+      const blocksRight = [];
+
+      const pushBlock = (x, y, z, sx, sy, sz, rotY, toneSeed) => {
+        const entry = { x, y, z, sx, sy, sz, rotY, toneSeed };
+        if (x < 0 && z >= 0) blocksLeft.push(entry);
+        else if (x < 0 && z < 0) blocksBack.push(entry);
+        else blocksRight.push(entry);
+      };
+
+      // 1. Terraced circular/helical limestone core surrounding central water shaft
+      const layers = 17;
+      const yMin = 0.78;
+      const yMax = 8.18;
+      const layerH = (yMax - yMin) / layers;
+
+      for (let li = 0; li < layers; li++) {
+        const yCenter = yMin + (li + 0.5) * layerH;
+        const uAtY = Math.max(0, Math.min(1, (HELIX_Y_TOP - yCenter) / (HELIX_Y_TOP - HELIX_Y_BOT)));
+        // Core outer radius hugs the exact inner edge of the helical ramp with zero clipping
+        const rInner = 1.20;
+        const rOuter = Math.max(1.38, helixRadius(uAtY) - 0.47);
+
+        // Concentric rings of limestone masonry courses
+        const ringStep = 0.62;
+        const rings = Math.max(1, Math.floor((rOuter - rInner) / ringStep));
+        for (let ri = 0; ri < rings; ri++) {
+          const r0 = rInner + ri * ringStep;
+          const r1 = Math.min(rOuter, r0 + ringStep);
+          const rMid = (r0 + r1) * 0.5;
+          const radialDepth = r1 - r0;
+
+          // Sweep 270° around the pyramid, cleanly stopping at x=0 (+Z face) and z=0 (+X face)
+          const arcLen = Math.PI * 1.5 * rMid;
+          const segCount = Math.max(6, Math.round(arcLen / 0.76));
+          const dTheta = (Math.PI * 1.5) / segCount;
+          const stagger = ((li + ri) % 2) * 0.25;
+
+          for (let si = 0; si < segCount; si++) {
+            const th0 = Math.PI * 0.5 + si * dTheta;
+            const thMid = th0 + dTheta * 0.5;
+            const bx = Math.cos(thMid) * rMid;
+            const bz = Math.sin(thMid) * rMid;
+            // Ensure blocks stay strictly out of the front cutaway quadrant (x>0, z>0)
+            if (bx > 0.02 && bz > 0.02) continue;
+
+            const chord = Math.max(0.28, rMid * dTheta * 0.97);
+            const hJitter = 0.96 + (((li * 13 + ri * 7 + si * 3) % 5) * 0.01);
+            pushBlock(
+              bx,
+              yCenter,
+              bz,
+              radialDepth * 0.96,
+              layerH * hJitter,
+              chord,
+              -thMid,
+              li * 31 + ri * 17 + si * 11 + stagger
+            );
+          }
+        }
+      }
+
+      // 2. Clean rectilinear cutaway cross-section facing stones along x=0 (left face) & z=0 (right face)
+      for (let li = 0; li < layers; li++) {
+        const yCenter = yMin + (li + 0.5) * layerH;
+        const uAtY = Math.max(0, Math.min(1, (HELIX_Y_TOP - yCenter) / (HELIX_Y_TOP - HELIX_Y_BOT)));
+        const rMax = Math.max(1.42, helixRadius(uAtY) - 0.46);
+        const stepCount = Math.max(1, Math.floor((rMax - 1.15) / 0.62));
+        for (let k = 0; k < stepCount; k++) {
+          const dist = 1.44 + k * 0.62;
+          if (dist > rMax) continue;
+          const w = 0.60;
+          // Left cutaway wall (along +Z, x slightly negative)
+          pushBlock(-0.24, yCenter, dist, 0.46, layerH * 0.97, w, 0, li * 19 + k * 23);
+          // Right cutaway wall (along +X, z slightly negative)
+          pushBlock(dist, yCenter, -0.24, w, layerH * 0.97, 0.46, 0, li * 29 + k * 13);
+        }
+      }
+
+      // 3. Outer helical parapet retaining walls (curved limestone rim outside the blue ramp)
+      const paraSteps = 185;
+      for (let i = 0; i < paraSteps; i++) {
+        const u = i / (paraSteps - 1);
+        const th = helixTheta(u);
+        if (inCutawayWedge(th, 0.05)) continue;
+        const r = helixRadius(u) + 0.56;
+        const y = HELIX_Y_TOP + (HELIX_Y_BOT - HELIX_Y_TOP) * u;
+        const px = Math.cos(th) * r;
+        const pz = Math.sin(th) * r;
+        // Parapet wall rises slightly above ramp bed and drops down to support shoulder
+        pushBlock(px, y + 0.08, pz, 0.34, 0.62, 0.66, -th, i * 17 + 5);
+        // Lower masonry corbel under ramp outer rim
+        if (y > 1.25) {
+          pushBlock(px * 0.99, y - 0.42, pz * 0.99, 0.42, 0.52, 0.68, -th, i * 23 + 9);
+        }
+      }
+
+      // 4. Square Giza stepped corner plinths anchoring the 3 non-cutaway outer corners
+      const cornerCoords = [
+        [-5.45, 5.15],  // front-left corner
+        [-5.65, -5.65], // back corner
+        [5.15, -5.45]   // front-right-back corner
+      ];
+      cornerCoords.forEach(([cx, cz], ci) => {
+        for (let tier = 0; tier < 3; tier++) {
+          const yT = 0.42 + tier * 0.44;
+          const span = 2.6 - tier * 0.58;
+          for (let gx = -1; gx <= 1; gx++) {
+            for (let gz = -1; gz <= 1; gz++) {
+              const bx = cx + gx * (span * 0.38);
+              const bz = cz + gz * (span * 0.38);
+              if (Math.hypot(bx, bz) < 5.35) continue;
+              if (bx > 0.1 && bz > 0.1) continue;
+              pushBlock(bx, yT, bz, 0.95, 0.42, 0.95, 0, ci * 101 + tier * 17 + gx * 5 + gz * 3);
+            }
+          }
+        }
+      });
+
+      // 5. Square base foundation plinth under the 3 solid quadrants
+      const baseSteps = 9;
+      const baseHalf = 6.35;
+      const cellW = (baseHalf * 2) / baseSteps;
+      for (let ix = 0; ix < baseSteps; ix++) {
+        for (let iz = 0; iz < baseSteps; iz++) {
+          const bx = -baseHalf + (ix + 0.5) * cellW;
+          const bz = -baseHalf + (iz + 0.5) * cellW;
+          // Leave front cutaway quadrant open for Base Reservoir
+          if (bx > -0.1 && bz > -0.1) continue;
+          // Keep central column bore clear
+          if (Math.hypot(bx, bz) < 1.15) continue;
+          pushBlock(bx, 0.38, bz, cellW * 0.985, 0.76, cellW * 0.985, 0, ix * 41 + iz * 19);
+        }
+      }
+
+      // Helper to compile block lists into InstancedMesh with warm sandstone tint variation
+      const blockGeo = new THREE.BoxGeometry(1, 1, 1);
+      const dummy = new THREE.Object3D();
+      const palette = [
+        new THREE.Color('#e3cda3'),
+        new THREE.Color('#d8be92'),
+        new THREE.Color('#d0b382'),
+        new THREE.Color('#e6d4b0'),
+        new THREE.Color('#c7a774')
+      ];
+
+      function buildCluster(list, parentGroup) {
+        const im = new THREE.InstancedMesh(blockGeo, matLimestone, list.length);
+        im.castShadow = !isSoftwareGl;
+        im.receiveShadow = true;
+        for (let i = 0; i < list.length; i++) {
+          const b = list[i];
+          dummy.position.set(b.x, b.y, b.z);
+          dummy.rotation.set(0, b.rotY, 0);
+          dummy.scale.set(b.sx, b.sy, b.sz);
+          dummy.updateMatrix();
+          im.setMatrixAt(i, dummy.matrix);
+          const col = palette[Math.abs(Math.floor(b.toneSeed)) % palette.length];
+          im.setColorAt(i, col);
+        }
+        im.instanceMatrix.needsUpdate = true;
+        if (im.instanceColor) im.instanceColor.needsUpdate = true;
+        im.computeBoundingSphere();
+        parentGroup.add(im);
+      }
+
+      buildCluster(blocksLeft, shellLeftGroup);
+      buildCluster(blocksBack, shellBackGroup);
+      buildCluster(blocksRight, shellRightGroup);
+    }
+
+    // -------------------------------------------------------------------------
+    // 7B. SHARP TRIANGULAR APEX PYRAMIDION CAP & TOP TRANSFER MECHANISM
+    // -------------------------------------------------------------------------
+    function buildApexCap() {
+      // True 4-sided sharp triangular Giza pyramidion (y = 8.12 .. 11.08)
+      // Upper section (y = 9.76 .. 11.08) is an intact sharp triangular peak.
+      // Lower section (y = 8.12 .. 9.76) has a clean 90° front cutaway (+X, +Z)
+      // with thick dressed-stone cross-section jambs exposing the Top Transfer Chamber.
+      const yBase = 8.12;
+      const yCut = 9.76;
+      const yApex = 11.08;
+      const w0 = 2.48;
+      const w1 = w0 * ((yApex - yCut) / (yApex - yBase)); // 1.106
+      const wallT = 0.34;
+      const wi0 = w0 - wallT;
+      const wi1 = w1 - wallT * 0.85;
+
+      const posArr = [];
+      const uvArr = [];
+
+      const pushTri = (a, b, c) => {
+        posArr.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+        // Planar architectural UVs so horizontal ashlar limestone courses run cleanly across triangular faces
+        [a, b, c].forEach((p) => {
+          const horiz = (p[0] + p[2]) * 0.38;
+          const vert = (p[1] - yBase) * 0.52;
+          uvArr.push(horiz, vert);
+        });
+      };
+
+      const pushQuad = (a, b, c, d) => {
+        pushTri(a, b, c);
+        pushTri(a, c, d);
+      };
+
+      const APEX = [0, yApex, 0];
+
+      // Cut-plane outer corners (y = yCut)
+      const C_nn = [-w1, yCut, -w1];
+      const C_pn = [ w1, yCut, -w1];
+      const C_np = [-w1, yCut,  w1];
+      const C_pp = [ w1, yCut,  w1];
+      const C_0p = [  0, yCut,  w1];
+      const C_p0 = [ w1, yCut,   0];
+
+      // Base-plane outer corners (y = yBase)
+      const B_nn = [-w0, yBase, -w0];
+      const B_pn = [ w0, yBase, -w0];
+      const B_np = [-w0, yBase,  w0];
+      const B_0p = [  0, yBase,  w0];
+      const B_p0 = [ w0, yBase,   0];
+
+      // Inner chamber cavity corners (wall thickness)
+      const Ci_nn = [-wi1, yCut, -wi1];
+      const Ci_pn = [ wi1, yCut, -wi1];
+      const Ci_np = [-wi1, yCut,  wi1];
+      const Ci_0p = [   0, yCut,  wi1];
+      const Ci_p0 = [ wi1, yCut,    0];
+
+      const Bi_nn = [-wi0, yBase, -wi0];
+      const Bi_pn = [ wi0, yBase, -wi0];
+      const Bi_np = [-wi0, yBase,  wi0];
+      const Bi_0p = [   0, yBase,  wi0];
+      const Bi_p0 = [ wi0, yBase,    0];
+
+      // 1. Upper intact 4-sided sharp triangular peak (meeting cleanly at APEX)
+      pushTri(C_pp, C_pn, APEX); // +X front-right triangular slope
+      pushTri(C_np, C_pp, APEX); // +Z front-left triangular slope
+      pushTri(C_nn, C_np, APEX); // -X back-left triangular slope
+      pushTri(C_pn, C_nn, APEX); // -Z back-right triangular slope
+
+      // 2. Lower sloped outer walls with front 90° cutaway window
+      pushQuad(B_nn, B_np, C_np, C_nn); // Full -X slope
+      pushQuad(B_pn, B_nn, C_nn, C_pn); // Full -Z slope
+      pushQuad(B_np, B_0p, C_0p, C_np); // Left triangular cutaway cheek (+Z)
+      pushQuad(B_p0, B_pn, C_pn, C_p0); // Right triangular cutaway cheek (+X)
+
+      // 3. Thick stone cutaway jambs, soffit ceiling & interior chamber walls
+      pushQuad(Bi_0p, B_0p, C_0p, Ci_0p); // Left cutaway stone thickness (+X face)
+      pushQuad(B_p0, Bi_p0, Ci_p0, C_p0); // Right cutaway stone thickness (+Z face)
+      pushQuad(C_0p, C_pp, C_p0, [0, yCut, 0]); // Cutaway ceiling soffit under triangular tip
+      pushQuad(Ci_nn, Ci_np, Bi_np, Bi_nn); // Inner back-left chamber wall
+      pushQuad(Ci_pn, Ci_nn, Bi_nn, Bi_pn); // Inner back-right chamber wall
+      pushQuad(Ci_np, Ci_0p, Bi_0p, Bi_np); // Inner left cheek wall
+      pushQuad(Ci_p0, Ci_pn, Bi_pn, Bi_p0); // Inner right cheek wall
+      pushQuad(Ci_nn, Ci_pn, Ci_p0, Ci_np); // Inner chamber ceiling cap
+      pushTri(Ci_np, Ci_p0, Ci_0p);
+
+      // Base ring skirt so bottom of pyramidion sits flush on the upper limestone core
+      pushQuad(B_nn, Bi_nn, Bi_np, B_np);
+      pushQuad(B_pn, Bi_pn, Bi_nn, B_nn);
+      pushQuad(B_np, Bi_np, Bi_0p, B_0p);
+      pushQuad(B_p0, Bi_p0, Bi_pn, B_pn);
+
+      const pyrGeo = new THREE.BufferGeometry();
+      pyrGeo.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
+      pyrGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvArr, 2));
+      pyrGeo.computeVertexNormals();
+
+      const matPyramidion = matLimestoneSolid.clone();
+      matPyramidion.side = THREE.DoubleSide;
+      const pyrMesh = new THREE.Mesh(pyrGeo, matPyramidion);
+      pyrMesh.castShadow = !isSoftwareGl;
+      pyrMesh.receiveShadow = true;
+      apexGroup.add(pyrMesh);
+
+      // Crisp architectural drafting edge lines along the 4 triangular pyramidion ridges & cutaway frame
+      const ridgePts = [
+        ...B_nn, ...APEX,
+        ...B_np, ...APEX,
+        ...B_pn, ...APEX,
+        ...C_pp, ...APEX,
+        ...C_0p, ...C_pp,
+        ...C_p0, ...C_pp,
+        ...B_0p, ...C_0p,
+        ...B_p0, ...C_p0,
+        ...B_nn, ...B_np,
+        ...B_nn, ...B_pn,
+        ...B_np, ...B_0p,
+        ...B_pn, ...B_p0
+      ];
+      const ridgeGeo = new THREE.BufferGeometry();
+      ridgeGeo.setAttribute('position', new THREE.Float32BufferAttribute(ridgePts, 3));
+      const ridgeLines = new THREE.LineSegments(
+        ridgeGeo,
+        new THREE.LineBasicMaterial({ color: 0x7b6344, transparent: true, opacity: 0.48 })
+      );
+      apexGroup.add(ridgeLines);
+
+      // Subtle dressed capstone collar line right under the intact triangular tip
+      const collarPts = [
+        ...C_nn, ...C_np,
+        ...C_np, ...C_pp,
+        ...C_pp, ...C_pn,
+        ...C_pn, ...C_nn
+      ];
+      const collarGeo = new THREE.BufferGeometry();
+      collarGeo.setAttribute('position', new THREE.Float32BufferAttribute(collarPts, 3));
+      apexGroup.add(new THREE.LineSegments(
+        collarGeo,
+        new THREE.LineBasicMaterial({ color: 0x6b5539, transparent: true, opacity: 0.35 })
+      ));
+
+      // Interior Top Transfer Mechanism (steel frame + blue roller discharge conveyor)
+      const chamberBase = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.14, 1.78), matSteelDark);
+      chamberBase.position.set(0.14, 8.20, 0.14);
+      apexGroup.add(chamberBase);
+
+      // Horizontal blue transfer belt carrying buoyant blocks from column top toward ramp start
+      const chuteBed = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.16, 0.68), matRampBlue);
+      chuteBed.position.set(0.48, 8.58, -0.34);
+      chuteBed.rotation.y = 0.42;
+      chuteBed.rotation.z = -0.14;
+      apexGroup.add(chuteBed);
+
+      // Steel gantry uprights & crossbeam inside triangular chamber
+      for (const sx of [-0.52, 0.58]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 1.32, 10), matSilverAlloy);
+        post.position.set(sx, 8.88, 0.42);
+        apexGroup.add(post);
+      }
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.11, 0.14), matSteelDark);
+      beam.position.set(0.03, 9.48, 0.42);
+      apexGroup.add(beam);
+
+      // Overhead hoist pulley wheel
+      const pulley = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.045, 10, 20), matSilverAlloy);
+      pulley.position.set(0.0, 9.26, 0.15);
+      apexGroup.add(pulley);
+    }
+
+    // -------------------------------------------------------------------------
+    // 7C. CENTRAL WATER COLUMN (PEHD SHAFT Ø 4.5m + BUOYANT BLOCKS + BUBBLES)
+    // -------------------------------------------------------------------------
+    const BUOYANT_COUNT = 8;
+    const BUBBLE_COUNT = 120;
+    let buoyantMesh, buoyantTrimMesh, bubbleMesh, waterFlowRings = [];
+
+    function buildWaterColumn() {
+      const colH = 8.45;
+      const colY = 0.45 + colH * 0.5;
+
+      // Inner water volume cylinder
+      const innerWater = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.92, 0.92, colH - 0.18, 32, 1, false),
+        matWaterVolume
+      );
+      innerWater.position.y = colY;
+      innerWater.renderOrder = 4;
+      columnGroup.add(innerWater);
+
+      // Outer transparent PEHD glass-like cylinder
+      const outerGlass = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.03, 1.03, colH, 36, 1, true),
+        matGlassShaft
+      );
+      outerGlass.position.y = colY;
+      outerGlass.renderOrder = 6;
+      columnGroup.add(outerGlass);
+
+      // Meniscus surface disc near top of column
+      const meniscus = new THREE.Mesh(
+        new THREE.CircleGeometry(0.93, 32),
+        matWaterSurface
+      );
+      meniscus.rotation.x = -Math.PI / 2;
+      meniscus.position.y = 8.58;
+      meniscus.renderOrder = 5;
+      columnGroup.add(meniscus);
+
+      // Metallic flange collars at base, mid-shaft, and top
+      [0.82, 3.45, 6.10, 8.78].forEach((fy, idx) => {
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(1.055, idx === 0 || idx === 3 ? 0.085 : 0.048, 12, 36),
+          idx === 0 ? matSteelDark : matSilverAlloy
+        );
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = fy;
+        columnGroup.add(ring);
+      });
+
+      // Vertical metallic guide rails flanking the rear of the shaft
+      for (const a of [Math.PI * 0.75, Math.PI * 1.25, Math.PI * 1.75]) {
+        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, colH, 8), matSilverAlloy);
+        rail.position.set(Math.cos(a) * 1.08, colY, Math.sin(a) * 1.08);
+        columnGroup.add(rail);
+      }
+
+      // Base intake plinth collar submerged inside base reservoir
+      const basePlinth = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.26, 1.38, 0.56, 32),
+        matConcrete
+      );
+      basePlinth.position.y = 0.42;
+      basePlinth.receiveShadow = true;
+      columnGroup.add(basePlinth);
+
+      // Rising white buoyant PEHD blocks (InstancedMesh + subtle bevel frame)
+      const bGeo = new THREE.BoxGeometry(0.54, 0.54, 0.54);
+      buoyantMesh = new THREE.InstancedMesh(bGeo, matPehdWhite, BUOYANT_COUNT);
+      buoyantMesh.frustumCulled = false;
+      buoyantMesh.renderOrder = 3;
+      columnGroup.add(buoyantMesh);
+
+      const trimGeo = new THREE.BoxGeometry(0.56, 0.09, 0.56);
+      buoyantTrimMesh = new THREE.InstancedMesh(trimGeo, matSilverAlloy, BUOYANT_COUNT);
+      buoyantTrimMesh.frustumCulled = false;
+      buoyantTrimMesh.renderOrder = 3;
+      columnGroup.add(buoyantTrimMesh);
+
+      // 120 Rising micro-bubbles inside water column
+      const bubGeo = new THREE.SphereGeometry(0.042, 8, 8);
+      const bubMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.1,
+        metalness: 0.0,
+        transparent: true,
+        opacity: 0.72
+      });
+      bubbleMesh = new THREE.InstancedMesh(bubGeo, bubMat, BUBBLE_COUNT);
+      bubbleMesh.frustumCulled = false;
+      bubbleMesh.renderOrder = 5;
+      columnGroup.add(bubbleMesh);
+
+      // Upward hydrodynamic flow pulse rings inside column
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.28,
+        depthWrite: false
+      });
+      for (let i = 0; i < 6; i++) {
+        const fr = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.015, 6, 28), ringMat.clone());
+        fr.rotation.x = Math.PI / 2;
+        fr.renderOrder = 5;
+        columnGroup.add(fr);
+        waterFlowRings.push(fr);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 7D. HELICAL DESCENDING RAMP, 16 BALLAST BLOCKS & 12 ROLLER GENERATORS
+    // -------------------------------------------------------------------------
+    const BALLAST_COUNT = 16;
+    let ballastMesh, ballastTrimMesh;
+    const ROLLERS = []; // 12 silver-alloy roller generator assemblies
+
+    // Deterministic U coordinates for 12 roller generators strictly on the visible solid arcs (zero cutaway overlap)
+    const ROLLER_US = [
+      0.055, 0.178, 0.249, 0.357,
+      0.483, 0.546, 0.625, 0.674,
+      0.788, 0.849, 0.923, 0.976
+    ];
+
+    function buildHelicalRampAndRollers() {
+      // Build continuous extruded ribbon mesh for the solid (non-cutaway) portions of the helical ramp
+      const SAMPLES = 320;
+      const trackHalfW = 0.44;
+      const deckThick = 0.14;
+
+      // Split ramp into contiguous solid runs outside the front cutaway wedge
+      const runs = [];
+      let currentRun = [];
+      for (let i = 0; i <= SAMPLES; i++) {
+        const u = i / SAMPLES;
+        const th = helixTheta(u);
+        const cut = inCutawayWedge(th, 0.04) && u < 0.975;
+        if (!cut) {
+          currentRun.push(u);
+        } else if (currentRun.length > 1) {
+          runs.push(currentRun);
+          currentRun = [];
+        } else {
+          currentRun = [];
+        }
+      }
+      if (currentRun.length > 1) runs.push(currentRun);
+
+      const pA = new THREE.Vector3();
+      const pB = new THREE.Vector3();
+
+      runs.forEach((run) => {
+        const n = run.length;
+        // Build blue top conveyor surface + underside dark steel deck + twin metallic side rails
+        const positions = [];
+        const uvs = [];
+        const indices = [];
+
+        const leftRailPts = [];
+        const rightRailPts = [];
+
+        for (let k = 0; k < n; k++) {
+          const u = run[k];
+          const th = helixTheta(u);
+          helixPos(u, pA);
+          const rx = Math.cos(th);
+          const rz = Math.sin(th);
+
+          const ix = pA.x - rx * trackHalfW;
+          const iz = pA.z - rz * trackHalfW;
+          const ox = pA.x + rx * trackHalfW;
+          const oz = pA.z + rz * trackHalfW;
+
+          positions.push(ix, pA.y, iz);
+          positions.push(ox, pA.y, oz);
+          uvs.push(u * 1.0, 0);
+          uvs.push(u * 1.0, 1);
+
+          leftRailPts.push(new THREE.Vector3(ix, pA.y + 0.075, iz));
+          rightRailPts.push(new THREE.Vector3(ox, pA.y + 0.075, oz));
+
+          if (k < n - 1) {
+            const b = k * 2;
+            // Counter-clockwise winding viewed from +Y so face normals point strictly UPWARD
+            indices.push(b, b + 2, b + 1);
+            indices.push(b + 1, b + 2, b + 3);
+          }
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+
+        const ribbon = new THREE.Mesh(geo, matRampBlue);
+        ribbon.receiveShadow = true;
+        ribbon.castShadow = !isSoftwareGl;
+        rampGroup.add(ribbon);
+
+        // Underside structural steel deck
+        const underGeo = geo.clone();
+        underGeo.translate(0, -deckThick, 0);
+        const underMesh = new THREE.Mesh(underGeo, matSteelDark);
+        rampGroup.add(underMesh);
+
+        // Twin metallic side rails via TubeGeometry
+        if (leftRailPts.length >= 3) {
+          const segs = Math.min(90, leftRailPts.length * 2);
+          const lRail = new THREE.Mesh(
+            new THREE.TubeGeometry(new THREE.CatmullRomCurve3(leftRailPts), segs, 0.042, 7, false),
+            matSilverAlloy
+          );
+          const rRail = new THREE.Mesh(
+            new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rightRailPts), segs, 0.042, 7, false),
+            matSilverAlloy
+          );
+          rampGroup.add(lRail, rRail);
+        }
+
+        // Clean cutaway end-cap plates at both ends of each solid run
+        [0, n - 1].forEach((endIdx) => {
+          const uEnd = run[endIdx];
+          const thEnd = helixTheta(uEnd);
+          helixPos(uEnd, pB);
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(trackHalfW * 2.04, 0.19, 0.07), matSteelDark);
+          cap.position.set(pB.x, pB.y - 0.04, pB.z);
+          cap.rotation.y = -thEnd;
+          rampGroup.add(cap);
+        });
+      });
+
+      // 16× 10-Ton Ballast Blocks (InstancedMesh body + metallic harness)
+      const balBodyGeo = new THREE.BoxGeometry(0.58, 0.42, 0.72);
+      ballastMesh = new THREE.InstancedMesh(balBodyGeo, matBallastBody, BALLAST_COUNT);
+      ballastMesh.castShadow = !isSoftwareGl;
+      ballastMesh.receiveShadow = true;
+      ballastMesh.frustumCulled = false;
+      rampGroup.add(ballastMesh);
+
+      const balTrimGeo = new THREE.BoxGeometry(0.62, 0.14, 0.34);
+      ballastTrimMesh = new THREE.InstancedMesh(balTrimGeo, matBallastTrim, BALLAST_COUNT);
+      ballastTrimMesh.frustumCulled = false;
+      rampGroup.add(ballastTrimMesh);
+
+      // 12 Composite Silver-Alloy Roller Generators mounted across the helical trough
+      const drumGeo = new THREE.CylinderGeometry(0.20, 0.20, 0.86, 18);
+      drumGeo.rotateZ(Math.PI / 2); // Align cylinder along local X (radial across track!)
+      const ribGeo = new THREE.BoxGeometry(0.84, 0.032, 0.032);
+      const pillowGeo = new THREE.BoxGeometry(0.11, 0.32, 0.28);
+      const statorGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.16, 14);
+      statorGeo.rotateZ(Math.PI / 2);
+      const glowRingGeo = new THREE.TorusGeometry(0.165, 0.025, 8, 20);
+      glowRingGeo.rotateY(Math.PI / 2);
+
+      ROLLER_US.forEach((u, idx) => {
+        const th = helixTheta(u);
+        const pos = helixPos(u, new THREE.Vector3());
+
+        const assembly = new THREE.Group();
+        assembly.position.set(pos.x, pos.y + 0.08, pos.z);
+        assembly.rotation.y = -th; // Local +X points radially outward across the ramp
+
+        // Spinning rotor group (rotates around local X axis as blocks roll tangentially along Z!)
+        const rotor = new THREE.Group();
+        const drum = new THREE.Mesh(drumGeo, matSilverAlloy);
+        drum.castShadow = !isSoftwareGl;
+        rotor.add(drum);
+
+        // 8 kinetic grooves/ribs around drum so spinning motion reads crisply
+        for (let f = 0; f < 8; f++) {
+          const ang = (f / 8) * TWO_PI;
+          const fin = new THREE.Mesh(ribGeo, matSteelDark);
+          fin.position.set(0, Math.cos(ang) * 0.202, Math.sin(ang) * 0.202);
+          fin.rotation.x = ang;
+          rotor.add(fin);
+        }
+        assembly.add(rotor);
+
+        // Inner & outer steel bearing pillow blocks
+        const pIn = new THREE.Mesh(pillowGeo, matSteelDark);
+        pIn.position.set(-0.46, -0.04, 0);
+        const pOut = new THREE.Mesh(pillowGeo, matSteelDark);
+        pOut.position.set(0.46, -0.04, 0);
+        assembly.add(pIn, pOut);
+
+        // Outer copper-stator generator housing
+        const stator = new THREE.Mesh(statorGeo, matCopper);
+        stator.position.set(0.56, 0, 0);
+        assembly.add(stator);
+
+        // Dynamic indicator ring (glows blue -> terracotta on kinetic torque pulse)
+        const indMat = new THREE.MeshStandardMaterial({
+          color: 0x1f78b4,
+          emissive: 0x1f78b4,
+          emissiveIntensity: 0.7,
+          roughness: 0.25,
+          metalness: 0.3
+        });
+        const indRing = new THREE.Mesh(glowRingGeo, indMat);
+        indRing.position.set(0.64, 0, 0);
+        assembly.add(indRing);
+
+        rampGroup.add(assembly);
+        ROLLERS.push({ u, idx, assembly, rotor, indMat });
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 7E. BASE RESERVOIR & SUBMERSIBLE PUMP SYSTEM
+    // -------------------------------------------------------------------------
+    const submergedBlocks = [];
+
+    function buildBaseReservoirAndPumps() {
+      // Recessed front-quadrant water basin (x: 0.05..5.65, z: 0.05..5.65)
+      const basinW = 5.55;
+      const basinCx = 2.85;
+      const basinCz = 2.85;
+
+      // Basin concrete floor
+      const floor = new THREE.Mesh(
+        new THREE.BoxGeometry(basinW + 0.4, 0.22, basinW + 0.4),
+        matConcrete
+      );
+      floor.position.set(basinCx, 0.11, basinCz);
+      floor.receiveShadow = true;
+      reservoirGroup.add(floor);
+
+      // Rear/inner basin retaining walls along x=0.05 and z=0.05
+      const backWallL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.92, basinW + 0.2), matConcrete);
+      backWallL.position.set(0.05, 0.56, basinCz);
+      const backWallR = new THREE.Mesh(new THREE.BoxGeometry(basinW + 0.2, 0.92, 0.28), matConcrete);
+      backWallR.position.set(basinCx, 0.56, 0.05);
+      reservoirGroup.add(backWallL, backWallR);
+
+      // Outer front-cutaway transparent aquarium glass walls + slim steel frames
+      const glassWallMat = new THREE.MeshPhysicalMaterial({
+        color: 0xd6f1ff,
+        roughness: 0.08,
+        metalness: 0.0,
+        transparent: true,
+        opacity: 0.34,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+      const frontGlassX = new THREE.Mesh(new THREE.PlaneGeometry(basinW, 0.86), glassWallMat);
+      frontGlassX.position.set(basinCx + basinW * 0.5, 0.56, basinCz);
+      frontGlassX.rotation.y = Math.PI / 2;
+      frontGlassX.renderOrder = 6;
+
+      const frontGlassZ = new THREE.Mesh(new THREE.PlaneGeometry(basinW, 0.86), glassWallMat);
+      frontGlassZ.position.set(basinCx, 0.56, basinCz + basinW * 0.5);
+      frontGlassZ.renderOrder = 6;
+      reservoirGroup.add(frontGlassX, frontGlassZ);
+
+      // Steel corner mullions & top rim bars framing the cutaway reservoir
+      const mullionPts = [
+        [0.08, basinCz + basinW * 0.5],
+        [basinCx + basinW * 0.5, 0.08],
+        [basinCx + basinW * 0.5, basinCz + basinW * 0.5]
+      ];
+      mullionPts.forEach(([mx, mz]) => {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.96, 0.11), matSteelDark);
+        post.position.set(mx, 0.54, mz);
+        reservoirGroup.add(post);
+      });
+      const rimX = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.07, basinW + 0.12), matSteelDark);
+      rimX.position.set(basinCx + basinW * 0.5, 0.99, basinCz);
+      const rimZ = new THREE.Mesh(new THREE.BoxGeometry(basinW + 0.12, 0.07, 0.09), matSteelDark);
+      rimZ.position.set(basinCx, 0.99, basinCz + basinW * 0.5);
+      reservoirGroup.add(rimX, rimZ);
+
+      // Translucent basin water volume
+      const basinWaterVol = new THREE.Mesh(
+        new THREE.BoxGeometry(basinW - 0.16, 0.64, basinW - 0.16),
+        matWaterVolume
+      );
+      basinWaterVol.position.set(basinCx, 0.54, basinCz);
+      basinWaterVol.renderOrder = 4;
+      reservoirGroup.add(basinWaterVol);
+
+      // Animated water surface plane
+      const surfGeo = new THREE.PlaneGeometry(basinW - 0.14, basinW - 0.14, 28, 28);
+      surfGeo.rotateX(-Math.PI / 2);
+      const surfMesh = new THREE.Mesh(surfGeo, matWaterSurface);
+      surfMesh.position.set(basinCx, 0.87, basinCz);
+      surfMesh.renderOrder = 5;
+      reservoirGroup.add(surfMesh);
+
+      // 4 Submerged white PEHD blocks waiting/gliding into the bottom of the water column
+      const subGeo = new THREE.BoxGeometry(0.48, 0.48, 0.48);
+      const subCoords = [
+        [1.55, 0.48, 1.55],
+        [2.35, 0.46, 2.05],
+        [3.15, 0.47, 1.45],
+        [1.95, 0.45, 2.95]
+      ];
+      subCoords.forEach(([sx, sy, sz], idx) => {
+        const blk = new THREE.Mesh(subGeo, matPehdWhite);
+        blk.position.set(sx, sy, sz);
+        blk.rotation.y = idx * 0.45;
+        blk.renderOrder = 3;
+        reservoirGroup.add(blk);
+        submergedBlocks.push({ mesh: blk, baseX: sx, baseY: sy, baseZ: sz, phase: idx * 1.4 });
+      });
+
+      // Twin Submersible Pump Systems (Left deck along +Z, Right deck along +X)
+      function addPumpUnit(side) {
+        const g = new THREE.Group();
+        const pumpBody = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 1.25, 16), matSilverAlloy);
+        pumpBody.rotation.z = Math.PI / 2;
+        pumpBody.castShadow = !isSoftwareGl;
+        g.add(pumpBody);
+
+        // Cooling rings & flange collars
+        for (const ox of [-0.42, -0.15, 0.15, 0.42]) {
+          const fl = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.032, 8, 18), matSteelDark);
+          fl.rotation.y = Math.PI / 2;
+          fl.position.x = ox;
+          g.add(fl);
+        }
+
+        // Isolation valve wheel
+        const valve = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.025, 8, 14), matCoralAccent);
+        valve.rotation.x = Math.PI / 2;
+        valve.position.set(0, 0.34, 0);
+        g.add(valve);
+
+        // Steel intake & discharge feed pipes (TubeGeometry) into water & into column collar
+        const feedCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(-0.62, 0, 0),
+          new THREE.Vector3(-1.35, 0, 0),
+          new THREE.Vector3(-1.72, -0.12, -0.18)
+        ]);
+        const feedPipe = new THREE.Mesh(new THREE.TubeGeometry(feedCurve, 18, 0.11, 10, false), matSilverAlloy);
+        g.add(feedPipe);
+
+        const dipCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0.62, 0, 0),
+          new THREE.Vector3(1.15, -0.12, 0.38),
+          new THREE.Vector3(1.22, -0.68, 0.82)
+        ]);
+        const dipPipe = new THREE.Mesh(new THREE.TubeGeometry(dipCurve, 18, 0.095, 10, false), matSteelDark);
+        g.add(dipPipe);
+
+        // Submerged strainer housing at pipe end
+        const strainer = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.28, 12), matSilverAlloy);
+        strainer.position.set(1.22, -0.74, 0.82);
+        g.add(strainer);
+
+        if (side === 'right') {
+          g.position.set(2.85, 1.08, 0.22);
+        } else {
+          g.position.set(0.22, 1.08, 2.85);
+          g.rotation.y = -Math.PI / 2;
+          g.scale.z = -1;
+        }
+        reservoirGroup.add(g);
+      }
+
+      addPumpUnit('right');
+      addPumpUnit('left');
+    }
+
+    // -------------------------------------------------------------------------
+    // 7F. BALLAST LOAD/OFFLOAD PLATFORM & POWER CONVERSION MODULE (BOTTOM RIGHT)
+    // -------------------------------------------------------------------------
+    function buildPowerAndOffloadModule() {
+      // 1. Ballast Load / Offload Platform directly at the bottom exit of the helical ramp (x ~ 6.1, z ~ 0.9)
+      const deckBase = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.72, 2.35), matConcrete);
+      deckBase.position.set(6.35, 0.36, 1.15);
+      deckBase.castShadow = !isSoftwareGl;
+      deckBase.receiveShadow = true;
+      powerGroup.add(deckBase);
+
+      // Blue conveyor transfer bed on platform
+      const convBed = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.18, 1.95), matRampBlue);
+      convBed.position.set(6.15, 0.82, 1.15);
+      powerGroup.add(convBed);
+
+      // Overhead steel ballast decoupling gantry
+      for (const sx of [5.42, 6.92]) {
+        for (const sz of [0.42, 1.88]) {
+          const col = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.25, 0.11), matSteelDark);
+          col.position.set(sx, 1.35, sz);
+          powerGroup.add(col);
+        }
+      }
+      const gantryRoof = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.18, 1.65), matSilverAlloy);
+      gantryRoof.position.set(6.17, 1.98, 1.15);
+      gantryRoof.castShadow = !isSoftwareGl;
+      powerGroup.add(gantryRoof);
+
+      // Hydraulic return chute sliding stripped white PEHD cores into reservoir
+      const chute = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.14, 0.62), matSteelDark);
+      chute.position.set(5.25, 0.72, 1.65);
+      chute.rotation.z = 0.22;
+      powerGroup.add(chute);
+
+      // 2. Power Conversion Module (Transformer Cabinets + 120 MWh Battery Bank + HV Conduits)
+      const pad = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.24, 2.85), matConcrete);
+      pad.position.set(6.65, 0.12, 4.15);
+      pad.receiveShadow = true;
+      powerGroup.add(pad);
+
+      // Twin architectural inverter/transformer cabinets
+      [3.35, 4.68].forEach((cz, idx) => {
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(1.42, 1.28, 1.05), matCabinetWhite);
+        cab.position.set(6.68, 0.88, cz);
+        cab.castShadow = !isSoftwareGl;
+        cab.receiveShadow = true;
+        powerGroup.add(cab);
+
+        // Dark recessed cooling louver grille
+        const grille = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.76, 0.72), matSteelDark);
+        grille.position.set(7.40, 0.88, cz);
+        powerGroup.add(grille);
+
+        // Accent trim stripe
+        const stripe = new THREE.Mesh(
+          new THREE.BoxGeometry(1.45, 0.08, 1.08),
+          idx === 0 ? matRampBlue : matCoralAccent
+        );
+        stripe.position.set(6.68, 1.44, cz);
+        powerGroup.add(stripe);
+
+        // Porcelain / copper HV bushings on cabinet roof
+        for (const oz of [-0.26, 0, 0.26]) {
+          const bush = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.34, 10), matCopper);
+          bush.position.set(6.48, 1.68, cz + oz);
+          powerGroup.add(bush);
+        }
+      });
+
+      // Grid export armored cable conduits linking generator ramp to power conversion cabinets
+      const conduitCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(5.85, 0.92, 0.15),
+        new THREE.Vector3(6.95, 0.92, 0.65),
+        new THREE.Vector3(7.15, 0.45, 2.45),
+        new THREE.Vector3(6.85, 0.45, 3.15)
+      ]);
+      const conduit = new THREE.Mesh(
+        new THREE.TubeGeometry(conduitCurve, 24, 0.065, 8, false),
+        matSteelDark
+      );
+      powerGroup.add(conduit);
+    }
+
+    buildLimestoneShell();
+    buildApexCap();
+    buildWaterColumn();
+    buildHelicalRampAndRollers();
+    buildBaseReservoirAndPumps();
+    buildPowerAndOffloadModule();
+
+    // =========================================================================
+    // 8. 3D ANCHOR POINTS FOR PROJECTED SVG LEADER LINES & CALLOUT TAGS
+    // =========================================================================
+    const ANCHOR_DEFS = [
+      { key: 'column',    parent: columnGroup,    pos: [0.0, 5.4, 0.0],     side: -1, yBias: -42 },
+      { key: 'ballast',   parent: rampGroup,      pos: [0.0, 5.8, -3.1],    side: 1,  yBias: -36 },
+      { key: 'rollers',   parent: rampGroup,      pos: [4.07, 3.42, -1.61], side: 1,  yBias: -14 },
+      { key: 'shell',     parent: shellLeftGroup, pos: [-3.4, 3.9, 2.5],    side: -1, yBias: -10 },
+      { key: 'pump',      parent: reservoirGroup, pos: [0.25, 1.25, 2.85],  side: -1, yBias: 24 },
+      { key: 'reservoir', parent: reservoirGroup, pos: [2.8, 0.85, 3.2],    side: -1, yBias: 36 },
+      { key: 'power',     parent: powerGroup,     pos: [6.65, 1.55, 4.15],  side: 1,  yBias: 18 }
+    ];
+
+    const anchors = ANCHOR_DEFS.map((def) => {
+      const obj = new THREE.Object3D();
+      obj.position.set(def.pos[0], def.pos[1], def.pos[2]);
+      def.parent.add(obj);
+
+      const tag = document.createElement('div');
+      tag.className = 'tag3d';
+      tag.style.opacity = '0';
+      tag.innerHTML = `<div class="t-kicker"></div><div class="t-title"></div><div class="t-sub"></div>`;
+      ui.tagsLayer.appendChild(tag);
+
+      const ns = 'http://www.w3.org/2000/svg';
+      const line = document.createElementNS(ns, 'polyline');
+      line.setAttribute('fill', 'none');
+      line.setAttribute('stroke', '#1f78b4');
+      line.setAttribute('stroke-width', '1.25');
+      line.setAttribute('stroke-opacity', '0.78');
+      ui.leadersSvg.appendChild(line);
+
+      const dot = document.createElementNS(ns, 'circle');
+      dot.setAttribute('r', '3.5');
+      dot.setAttribute('fill', '#e05a3a');
+      dot.setAttribute('stroke', '#ffffff');
+      dot.setAttribute('stroke-width', '1.4');
+      ui.leadersSvg.appendChild(dot);
+
+      return {
+        ...def,
+        obj,
+        tag,
+        elKicker: tag.querySelector('.t-kicker'),
+        elTitle: tag.querySelector('.t-title'),
+        elSub: tag.querySelector('.t-sub'),
+        line,
+        dot
+      };
+    });
+
+    // Apply i18n language across DOM, HTML dir/lang, and 3D floating callout tags
+    const langBtns = Array.from(document.querySelectorAll('#langSwitch .lang-btn'));
+    const i18nNodes = Array.from(document.querySelectorAll('[data-i18n]'));
+
+    function applyLanguage(lang) {
+      if (!I18N[lang]) return;
+      currentLang = lang;
+      try { localStorage.setItem('giza_gbes_lang', lang); } catch {}
+      const dict = I18N[lang];
+      document.documentElement.lang = lang;
+      document.documentElement.dir = dict.dir;
+      document.title = dict.docTitle;
+      ui.playBtn.title = dict.playTitle;
+
+      i18nNodes.forEach((el) => {
+        const key = el.getAttribute('data-i18n');
+        if (key && typeof dict[key] === 'string') {
+          el.textContent = dict[key];
+        }
+      });
+
+      anchors.forEach((a) => {
+        const txt = dict.anchors[a.key];
+        if (txt) {
+          a.elKicker.textContent = txt.kicker;
+          a.elTitle.textContent = txt.title;
+          a.elSub.textContent = txt.sub;
+        }
+      });
+
+      langBtns.forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.lang === lang);
+      });
+    }
+
+    langBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        applyLanguage(btn.dataset.lang);
+        updateSceneAndHud(0.001);
+      });
+    });
+
+    applyLanguage(currentLang);
+
+    // =========================================================================
+    // 9. DETERMINISTIC SIMULATION STATE & INTERACTION CONTROLS
+    // =========================================================================
+    let simTime = 0.0;
+    let isPlaying = true;
+    let lastSectionIdx = -1;
+
+    // User orbit offsets (damped smoothly on drag; double-click resets)
+    let targetUserAz = 0, curUserAz = 0;
+    let targetUserEl = 0, curUserEl = 0;
+    let targetUserZoom = 1, curUserZoom = 1;
+
+    // Display overrides (override timeline until toggled or next tour section)
+    const displayState = {
+      labels: true,
+      explodedOverride: null,   // null = follow timeline, true/false = override
+      waterFlow: true,
+      turntableOverride: null   // null = follow timeline, true = continuous spin
+    };
+    let smoothExpl = 0;
+    let smoothColLift = 0;
+    let smoothWater = 1;
+    let turntableAcc = 0;
+
+    function syncDisplayButtons(trExpl, trTurn) {
+      ui.togLabels.classList.toggle('toggle-on', displayState.labels);
+      const explActive = displayState.explodedOverride !== null ? displayState.explodedOverride : trExpl > 0.5;
+      ui.togExploded.classList.toggle('toggle-on', explActive);
+      ui.togWater.classList.toggle('toggle-on', displayState.waterFlow);
+      const turnActive = displayState.turntableOverride !== null ? displayState.turntableOverride : trTurn > 0.05;
+      ui.togTurntable.classList.toggle('toggle-on', turnActive);
+    }
+
+    function updatePlayIcon() {
+      ui.playIcon.innerHTML = isPlaying
+        ? '<rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" />'
+        : '<polygon points="8,5 19,12 8,19" />';
+    }
+
+    ui.playBtn.addEventListener('click', () => {
+      isPlaying = !isPlaying;
+      updatePlayIcon();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && e.target.tagName !== 'BUTTON') {
+        e.preventDefault();
+        isPlaying = !isPlaying;
+        updatePlayIcon();
+      }
+    });
+
+    // Assembly jump buttons
+    ui.assemblyBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const jumpT = parseFloat(btn.dataset.jump || '0');
+        simTime = jumpT;
+        displayState.explodedOverride = null;
+        displayState.turntableOverride = null;
+        targetUserAz = 0;
+        targetUserEl = 0;
+        targetUserZoom = 1;
+      });
+    });
+
+    // Display toggles
+    ui.togLabels.addEventListener('click', () => {
+      displayState.labels = !displayState.labels;
+    });
+    ui.togExploded.addEventListener('click', () => {
+      const tr = sampleTR(simTime);
+      const cur = displayState.explodedOverride !== null ? displayState.explodedOverride : tr.expl > 0.5;
+      displayState.explodedOverride = !cur;
+    });
+    ui.togWater.addEventListener('click', () => {
+      displayState.waterFlow = !displayState.waterFlow;
+    });
+    ui.togTurntable.addEventListener('click', () => {
+      displayState.turntableOverride = displayState.turntableOverride ? null : true;
+    });
+
+    // Timeline Scrubber Dragging
+    let isScrubbing = false;
+    function scrubFromClientX(clientX) {
+      const rect = ui.scrubber.getBoundingClientRect();
+      const frac = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      simTime = frac * DURATION;
+      if (simTime >= DURATION) simTime = DURATION - 0.001;
+    }
+    ui.scrubber.addEventListener('pointerdown', (e) => {
+      isScrubbing = true;
+      ui.scrubber.setPointerCapture(e.pointerId);
+      scrubFromClientX(e.clientX);
+    });
+    ui.scrubber.addEventListener('pointermove', (e) => {
+      if (isScrubbing) scrubFromClientX(e.clientX);
+    });
+    ui.scrubber.addEventListener('pointerup', () => { isScrubbing = false; });
+    ui.scrubber.addEventListener('pointercancel', () => { isScrubbing = false; });
+
+    // Canvas Pointer Orbit & Wheel Zoom
+    let isDragging = false;
+    let lastPx = 0, lastPy = 0;
+    canvas.addEventListener('pointerdown', (e) => {
+      isDragging = true;
+      lastPx = e.clientX;
+      lastPy = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - lastPx;
+      const dy = e.clientY - lastPy;
+      lastPx = e.clientX;
+      lastPy = e.clientY;
+      targetUserAz -= dx * 0.0062;
+      targetUserEl = Math.max(-0.32, Math.min(0.68, targetUserEl + dy * 0.0048));
+    });
+    canvas.addEventListener('pointerup', () => { isDragging = false; });
+    canvas.addEventListener('pointercancel', () => { isDragging = false; });
+    canvas.addEventListener('dblclick', () => {
+      targetUserAz = 0;
+      targetUserEl = 0;
+      targetUserZoom = 1;
+    });
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      targetUserZoom = Math.max(0.65, Math.min(1.45, targetUserZoom + e.deltaY * 0.00075));
+    }, { passive: false });
+
+    // =========================================================================
+    // 10. DETERMINISTIC PHYSICS & TELEMETRY FUNCTIONS OF PLAYHEAD t
+    // =========================================================================
+    // Pre-allocated scratch objects (Zero per-frame GC!)
+    const _v1 = new THREE.Vector3();
+    const _v2 = new THREE.Vector3();
+    const _v3 = new THREE.Vector3();
+    const _up = new THREE.Vector3(0, 1, 0);
+    const _mat = new THREE.Matrix4();
+    const _quat = new THREE.Quaternion();
+    const _scale = new THREE.Vector3();
+    const _lookM = new THREE.Matrix4();
+    const _colBlue = new THREE.Color(0x1f78b4);
+    const _colCoral = new THREE.Color(0xe05a3a);
+    const _colTmp = new THREE.Color();
+
+    // Precompute deterministic bubble seeds (integer frequencies so t=0 and t=25 match seamlessly!)
+    const BUBBLE_SEEDS = [];
+    for (let i = 0; i < BUBBLE_COUNT; i++) {
+      const h1 = Math.sin(i * 12.9898) * 43758.5453;
+      const h2 = Math.sin(i * 78.233) * 19341.1234;
+      const h3 = Math.sin(i * 39.425) * 61231.9812;
+      const f1 = h1 - Math.floor(h1);
+      const f2 = h2 - Math.floor(h2);
+      const f3 = h3 - Math.floor(h3);
+      BUBBLE_SEEDS.push({
+        phase: f1,
+        angle: f2 * TWO_PI,
+        rad: 0.14 + f3 * 0.72,
+        freq: 2 + (i % 4), // integer loops per 25s
+        size: 0.45 + (i % 5) * 0.22
+      });
+    }
+
+    // Compute deterministic instantaneous power output (MW) as a smooth periodic function of t
+    function calcPowerMW(t, explFactor) {
+      const p = (t / DURATION) * TWO_PI;
+      const base = 24.4 + Math.sin(p * 2) * 2.6 + Math.cos(p * 3 - 0.5) * 1.4 + Math.sin(p * 6) * 0.8;
+      // Roller focus section lifts output to show peak regenerative braking
+      const regenBoost = Math.exp(-Math.pow((t - 13.2) / 2.2, 2)) * 5.2;
+      // Exploded view reduces harvest as rollers detach
+      const loadMul = 1.0 - explFactor * 0.78;
+      return Math.max(2.4, (base + regenBoost) * loadMul);
+    }
+
+    function drawGenerationChart(t, explFactor) {
+      const w = ui.genChart.width;
+      const h = ui.genChart.height;
+      chartCtx.clearRect(0, 0, w, h);
+
+      // Subtle architectural gridlines
+      chartCtx.strokeStyle = 'rgba(27, 38, 44, 0.08)';
+      chartCtx.lineWidth = 1;
+      for (let g = 1; g < 4; g++) {
+        const y = (h / 4) * g;
+        chartCtx.beginPath();
+        chartCtx.moveTo(0, y);
+        chartCtx.lineTo(w, y);
+        chartCtx.stroke();
+      }
+
+      const samples = 64;
+      const span = 6.5;
+
+      // Lagging ghost line (1.4s behind)
+      chartCtx.beginPath();
+      for (let i = 0; i <= samples; i++) {
+        const frac = i / samples;
+        const ts = ((t - span * (1 - frac) - 1.4) % DURATION + DURATION) % DURATION;
+        const mw = calcPowerMW(ts, explFactor * 0.5);
+        const x = frac * w;
+        const y = h - 10 - (mw / 36) * (h - 20);
+        if (i === 0) chartCtx.moveTo(x, y);
+        else chartCtx.lineTo(x, y);
+      }
+      chartCtx.strokeStyle = 'rgba(77, 184, 232, 0.42)';
+      chartCtx.lineWidth = 2;
+      chartCtx.stroke();
+
+      // Primary hydraulic blue live curve
+      chartCtx.beginPath();
+      let lastX = 0, lastY = 0;
+      for (let i = 0; i <= samples; i++) {
+        const frac = i / samples;
+        const ts = ((t - span * (1 - frac)) % DURATION + DURATION) % DURATION;
+        const mw = calcPowerMW(ts, explFactor);
+        const x = frac * w;
+        const y = h - 10 - (mw / 36) * (h - 20);
+        if (i === 0) chartCtx.moveTo(x, y);
+        else chartCtx.lineTo(x, y);
+        lastX = x; lastY = y;
+      }
+      chartCtx.strokeStyle = '#1f78b4';
+      chartCtx.lineWidth = 2.6;
+      chartCtx.stroke();
+
+      // Subtle fill under live curve
+      chartCtx.lineTo(w, h);
+      chartCtx.lineTo(0, h);
+      chartCtx.closePath();
+      const grad = chartCtx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, 'rgba(31, 120, 180, 0.16)');
+      grad.addColorStop(1, 'rgba(31, 120, 180, 0.0)');
+      chartCtx.fillStyle = grad;
+      chartCtx.fill();
+
+      // Current value marker dot
+      chartCtx.beginPath();
+      chartCtx.arc(lastX - 2, lastY, 4.2, 0, TWO_PI);
+      chartCtx.fillStyle = '#e05a3a';
+      chartCtx.fill();
+    }
+
+    // =========================================================================
+    // 11. PER-FRAME UPDATE (MECHANICS, CAMERA, 3D LABELS & HUD)
+    // =========================================================================
+    let curCamDist = 27.4, curCamAz = 0.785, curCamEl = 0.41, curCamTx = 0.15, curCamTy = 4.05;
+    let lastTimeMs = performance.now();
+    let frameId = 0;
+
+    function updateSceneAndHud(dt) {
+      const t = simTime;
+      const tr = sampleTR(t);
+      const secIdx = getSectionIndex(t);
+      const sec = SECTIONS[secIdx];
+
+      // Clear temporary Display overrides when transitioning to a new tour section
+      if (lastSectionIdx !== -1 && lastSectionIdx !== secIdx) {
+        displayState.explodedOverride = null;
+        displayState.turntableOverride = null;
+      }
+      lastSectionIdx = secIdx;
+
+      const targetExpl = displayState.explodedOverride !== null ? (displayState.explodedOverride ? 1 : 0) : tr.expl;
+      const targetColLift = displayState.explodedOverride !== null ? (displayState.explodedOverride ? 1 : 0) : tr.colLift;
+      const targetWater = displayState.waterFlow ? 1 : 0;
+
+      const dampK = 1 - Math.exp(-7.5 * dt);
+      smoothExpl += (targetExpl - smoothExpl) * dampK;
+      smoothColLift += (targetColLift - smoothColLift) * dampK;
+      smoothWater += (targetWater - smoothWater) * dampK;
+
+      if (displayState.turntableOverride) {
+        turntableAcc += dt * 0.42;
+      }
+
+      // -----------------------------------------------------------------------
+      // A. Exploded View Mechanical Separation (Zero Crossfades!)
+      // -----------------------------------------------------------------------
+      const ex = smoothExpl;
+      shellLeftGroup.position.set(-ex * 2.45, 0, ex * 2.45);
+      shellBackGroup.position.set(-ex * 2.65, 0, -ex * 2.65);
+      shellRightGroup.position.set(ex * 2.45, 0, -ex * 2.45);
+      apexGroup.position.set(0, ex * 2.55, 0);
+      columnGroup.position.set(0, smoothColLift * 1.15, 0);
+      rampGroup.position.set(0, ex * 0.55, 0);
+      reservoirGroup.position.set(ex * 1.15, -ex * 0.12, ex * 1.15);
+      powerGroup.position.set(ex * 2.25, 0, ex * 1.45);
+
+      // Turntable rotation of whole machine
+      machineRoot.rotation.y = tr.turn + (displayState.turntableOverride ? turntableAcc : 0);
+
+      // -----------------------------------------------------------------------
+      // B. 16 Descending 10-Ton Ballast Blocks Along Helical Track (Periodic in 25s)
+      // -----------------------------------------------------------------------
+      // Advances exactly 4 block-spacings per 25s -> seamless at t=0 and t=25
+      const blockAdvance = (t / DURATION) * (4 / BALLAST_COUNT);
+      const ballastUs = [];
+
+      for (let i = 0; i < BALLAST_COUNT; i++) {
+        const u = ((i / BALLAST_COUNT) + blockAdvance) % 1.0;
+        ballastUs.push(u);
+
+        const th = helixTheta(u);
+        const aNorm = normAngle(th);
+        // Smoothly hide/scale right at the front cutaway section planes (0.04 .. PI/2 - 0.04)
+        let visScale = 1.0;
+        const cutMin = 0.05;
+        const cutMax = Math.PI * 0.5 - 0.05;
+        const fadeW = 0.09;
+        if (u < 0.97 && aNorm > cutMin && aNorm < cutMax) {
+          visScale = 0.0;
+        } else if (u < 0.97 && aNorm >= cutMin - fadeW && aNorm <= cutMin) {
+          visScale = (cutMin - aNorm) / fadeW;
+        } else if (u < 0.97 && aNorm >= cutMax && aNorm <= cutMax + fadeW) {
+          visScale = (aNorm - cutMax) / fadeW;
+        }
+        // Fade gently at very top entry and very bottom offload transition
+        if (u < 0.025) visScale *= u / 0.025;
+        if (u > 0.975) visScale *= (1.0 - u) / 0.025;
+
+        helixPos(u, _v1);
+        helixPos(Math.min(1.0, u + 0.004), _v2);
+        _v1.y += 0.34;
+        _v2.y += 0.34;
+
+        _lookM.lookAt(_v1, _v2, _up);
+        _quat.setFromRotationMatrix(_lookM);
+        _scale.setScalar(Math.max(0.0001, visScale));
+
+        _mat.compose(_v1, _quat, _scale);
+        ballastMesh.setMatrixAt(i, _mat);
+
+        // Trim harness sits slightly higher on block
+        _v1.y += 0.14 * visScale;
+        _mat.compose(_v1, _quat, _scale);
+        ballastTrimMesh.setMatrixAt(i, _mat);
+      }
+      ballastMesh.instanceMatrix.needsUpdate = true;
+      ballastTrimMesh.instanceMatrix.needsUpdate = true;
+
+      // -----------------------------------------------------------------------
+      // C. 12 Silver-Alloy Roller Generators Spinning Under Passing Ballast Blocks
+      // -----------------------------------------------------------------------
+      const bankLoads = [0, 0, 0, 0, 0, 0];
+      const baseSpin = (t / DURATION) * TWO_PI * 14.0; // integer revs per 25s
+
+      for (let r = 0; r < ROLLERS.length; r++) {
+        const rl = ROLLERS[r];
+        let prox = 0;
+        for (let b = 0; b < ballastUs.length; b++) {
+          let du = Math.abs(ballastUs[b] - rl.u);
+          if (du > 0.5) du = 1.0 - du;
+          const p = Math.exp(-Math.pow(du / 0.028, 2));
+          if (p > prox) prox = p;
+        }
+        const activeMul = 1.0 - smoothExpl * 0.85;
+        const load = (0.34 + prox * 0.66) * activeMul;
+
+        // Spin rotor cleanly around local X axis
+        rl.rotor.rotation.x = -(baseSpin * (1.0 + r * 0.02) + prox * 0.95) * activeMul;
+
+        // Shift indicator ring color from hydraulic blue -> terracotta coral on block impact
+        _colTmp.copy(_colBlue).lerp(_colCoral, prox * activeMul);
+        rl.indMat.color.copy(_colTmp);
+        rl.indMat.emissive.copy(_colTmp);
+        rl.indMat.emissiveIntensity = 0.55 + prox * 1.35 * activeMul;
+
+        const bankIdx = Math.floor(r / 2);
+        bankLoads[bankIdx] = Math.max(bankLoads[bankIdx], load);
+      }
+
+      // -----------------------------------------------------------------------
+      // D. 8 Rising Buoyant White PEHD Blocks & 120 Micro-Bubbles in Water Column
+      // -----------------------------------------------------------------------
+      const buoyAdvance = (t / DURATION) * (4 / BUOYANT_COUNT); // 4 spacings per 25s
+      for (let i = 0; i < BUOYANT_COUNT; i++) {
+        const f = ((i / BUOYANT_COUNT) + buoyAdvance) % 1.0;
+        const y = 0.72 + f * 7.62;
+        const sideAng = (i % 2 === 0 ? 0.65 : 3.85) + Math.sin(f * TWO_PI + i) * 0.25;
+        const radOff = 0.24;
+        const swayX = Math.cos(sideAng) * radOff;
+        const swayZ = Math.sin(sideAng) * radOff;
+
+        let sc = 1.0;
+        if (f < 0.06) sc = f / 0.06;
+        else if (f > 0.93) sc = (1.0 - f) / 0.07;
+
+        _v1.set(swayX, y, swayZ);
+        _quat.setFromAxisAngle(_up, f * Math.PI * 0.5 + i * 0.7);
+        _scale.setScalar(Math.max(0.0001, sc));
+        _mat.compose(_v1, _quat, _scale);
+        buoyantMesh.setMatrixAt(i, _mat);
+        buoyantTrimMesh.setMatrixAt(i, _mat);
+      }
+      buoyantMesh.instanceMatrix.needsUpdate = true;
+      buoyantTrimMesh.instanceMatrix.needsUpdate = true;
+
+      // Micro-bubbles
+      const bubVis = smoothWater;
+      for (let i = 0; i < BUBBLE_COUNT; i++) {
+        const bs = BUBBLE_SEEDS[i];
+        const f = (bs.phase + (t / DURATION) * bs.freq) % 1.0;
+        const y = 0.65 + f * 7.82;
+        const ang = bs.angle + f * 3.1;
+        const r = bs.rad;
+        const edgeFade = f < 0.06 ? f / 0.06 : (f > 0.92 ? (1 - f) / 0.08 : 1.0);
+        const s = bs.size * edgeFade * bubVis;
+        _v1.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
+        _quat.identity();
+        _scale.setScalar(Math.max(0.0001, s));
+        _mat.compose(_v1, _quat, _scale);
+        bubbleMesh.setMatrixAt(i, _mat);
+      }
+      bubbleMesh.instanceMatrix.needsUpdate = true;
+
+      // Rising hydrodynamic flow rings
+      for (let i = 0; i < waterFlowRings.length; i++) {
+        const f = ((i / waterFlowRings.length) + (t / DURATION) * 3.0) % 1.0;
+        const fr = waterFlowRings[i];
+        fr.position.y = 0.85 + f * 7.55;
+        const fade = Math.sin(f * Math.PI);
+        fr.material.opacity = fade * 0.24 * smoothWater;
+      }
+
+      // Reservoir water shader uniform & gently bobbing submerged blocks
+      waterUniforms.uTime.value = t;
+      waterUniforms.uFlow.value = smoothWater;
+      for (let i = 0; i < submergedBlocks.length; i++) {
+        const sb = submergedBlocks[i];
+        const phase = (t / DURATION) * TWO_PI * 2 + sb.phase;
+        sb.mesh.position.y = sb.baseY + Math.sin(phase) * 0.045 * smoothWater;
+        sb.mesh.rotation.z = Math.cos(phase) * 0.04 * smoothWater;
+      }
+
+      // -----------------------------------------------------------------------
+      // E. Smoothly Damped Camera Pose (Tour Keyframes + User Orbit Offset)
+      // -----------------------------------------------------------------------
+      const camDamp = 1 - Math.exp(-8.0 * dt);
+      curUserAz += (targetUserAz - curUserAz) * camDamp;
+      curUserEl += (targetUserEl - curUserEl) * camDamp;
+      curUserZoom += (targetUserZoom - curUserZoom) * camDamp;
+
+      curCamDist += (tr.dist * curUserZoom - curCamDist) * camDamp;
+      curCamAz += (tr.az + curUserAz - curCamAz) * camDamp;
+      curCamEl += (Math.max(0.14, Math.min(1.22, tr.el + curUserEl)) - curCamEl) * camDamp;
+      curCamTx += (tr.tx - curCamTx) * camDamp;
+      curCamTy += (tr.ty - curCamTy) * camDamp;
+
+      const cosEl = Math.cos(curCamEl);
+      camera.position.set(
+        curCamTx + Math.cos(curCamAz) * cosEl * curCamDist,
+        curCamTy + Math.sin(curCamEl) * curCamDist,
+        Math.sin(curCamAz) * cosEl * curCamDist
+      );
+      camera.lookAt(curCamTx, curCamTy, 0);
+      camera.updateMatrixWorld();
+
+      // -----------------------------------------------------------------------
+      // F. Update 3D-to-2D Projected SVG Leader Lines & Floating Callout Tags
+      // -----------------------------------------------------------------------
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const showLabels = displayState.labels && vw >= 820;
+
+      // Safe horizontal clamp so floating 3D callouts never collide with left/right HUD cards
+      const remPx = Math.min(vw * 0.0078125, vh * 0.013889);
+      const minTagX = 33.5 * remPx;
+      const maxTagX = vw - 33.5 * remPx;
+      const minTagY = 12.5 * remPx;
+      const maxTagY = vh - 17.5 * remPx;
+
+      for (let i = 0; i < anchors.length; i++) {
+        const a = anchors[i];
+        const active = showLabels && sec.labels.includes(a.key);
+        if (!active) {
+          a.tag.style.opacity = '0';
+          a.line.setAttribute('opacity', '0');
+          a.dot.setAttribute('opacity', '0');
+          continue;
+        }
+
+        a.obj.getWorldPosition(_v3);
+        _v3.project(camera);
+        if (_v3.z > 1) {
+          a.tag.style.opacity = '0';
+          a.line.setAttribute('opacity', '0');
+          a.dot.setAttribute('opacity', '0');
+          continue;
+        }
+
+        const sx = (_v3.x * 0.5 + 0.5) * vw;
+        const sy = (-_v3.y * 0.5 + 0.5) * vh;
+
+        // Push callout tag cleanly outward from the 3D anchor toward its preferred side
+        const rawTx = sx + a.side * Math.min(135, vw * 0.105);
+        const rawTy = sy + a.yBias * (remPx / 10);
+        const tx = Math.max(minTagX, Math.min(maxTagX, rawTx));
+        const ty = Math.max(minTagY, Math.min(maxTagY, rawTy));
+        const elbowX = sx + (tx - sx) * 0.55;
+
+        a.tag.style.left = `${tx}px`;
+        a.tag.style.top = `${ty}px`;
+        a.tag.style.opacity = '1';
+
+        a.dot.setAttribute('cx', sx.toFixed(1));
+        a.dot.setAttribute('cy', sy.toFixed(1));
+        a.dot.setAttribute('opacity', '1');
+
+        a.line.setAttribute('points', `${sx.toFixed(1)},${sy.toFixed(1)} ${elbowX.toFixed(1)},${ty.toFixed(1)} ${tx.toFixed(1)},${ty.toFixed(1)}`);
+        a.line.setAttribute('opacity', '1');
+      }
+
+      // -----------------------------------------------------------------------
+      // G. Update All HUD Gauges & Telemetry Deterministically from t
+      // -----------------------------------------------------------------------
+      const mw = calcPowerMW(t, smoothExpl);
+      const torque = Math.round(mw * 57.4);
+      const storPct = Math.round(74 + Math.sin((t / DURATION) * TWO_PI) * 9);
+      const effPct = (86.2 + Math.cos((t / DURATION) * TWO_PI * 2) * 0.7 - smoothExpl * 4.5).toFixed(1);
+      const exportMw = (mw * 0.91).toFixed(1);
+
+      // Top Grid Output 50-cell bar
+      ui.gridOutVal.textContent = `${mw.toFixed(1)} MW`;
+      const litCells = Math.max(1, Math.min(50, Math.round((mw / 34.0) * 50)));
+      for (let i = 0; i < 50; i++) {
+        const c = meterCells[i];
+        if (i < litCells) {
+          c.className = i < 20 ? 'm-cell on-ink' : (i < 40 ? 'm-cell on-blue' : 'm-cell on-coral');
+        } else {
+          c.className = 'm-cell';
+        }
+      }
+
+      // Top Right Unit Meta
+      const dict = I18N[currentLang];
+      const secText = dict.sections[secIdx];
+      const mins = Math.floor(t / 60);
+      const secs = (t % 60).toFixed(1).padStart(4, '0');
+      ui.runtimeVal.textContent = `${String(mins).padStart(2, '0')}:${secs}`;
+      ui.statusText.textContent = smoothExpl > 0.5 ? dict.statusInspect : secText.status;
+      ui.statusDot.style.background = smoothExpl > 0.5 ? '#e05a3a' : sec.dotColor;
+
+      // Left Card 01: Generation
+      ui.genMw.textContent = mw.toFixed(1);
+      ui.genTorque.textContent = `${torque.toLocaleString('en-US')} kNm`;
+      ui.regenStatus.textContent = smoothExpl > 0.5
+        ? dict.regenStandby
+        : `${dict.regenActive} · ${Math.round(92 + (mw / 35) * 6)}%`;
+      drawGenerationChart(t, smoothExpl);
+
+      // Left Card 02: Storage
+      ui.storPct.textContent = String(storPct);
+      ui.gridExport.textContent = `${exportMw} MW`;
+      ui.storEff.textContent = `${effPct}%`;
+      const storLit = Math.round(storPct / 10);
+      for (let i = 0; i < 10; i++) {
+        storCells[i].className = i < storLit ? (i >= 8 ? 'hi' : 'on') : '';
+      }
+
+      // Left Card 03: Rollers G1–G6
+      const detached = smoothExpl > 0.5;
+      ui.rollerState.textContent = detached ? dict.rollerDetached : dict.rollerHarvesting;
+      ui.rollerState.classList.toggle('detached', detached);
+      for (let i = 0; i < 6; i++) {
+        const load = bankLoads[i];
+        const pct = Math.max(4, Math.min(100, Math.round(load * 100)));
+        const bankMw = (load * 5.4).toFixed(1);
+        rollerFills[i].style.width = `${pct}%`;
+        rollerFills[i].classList.toggle('peak', load > 0.78 && !detached);
+        rollerVals[i].textContent = `${bankMw} MW`;
+      }
+
+      // Right Card 04: Hydraulics Dial
+      const flowFactor = smoothWater * (1 - smoothExpl * 0.45);
+      const barHead = (4.15 + Math.sin((t / DURATION) * TWO_PI * 2) * 0.28) * (0.4 + 0.6 * flowFactor);
+      const dispRate = (18.4 + Math.sin((t / DURATION) * TWO_PI * 3) * 1.6) * flowFactor;
+      const pumpFlow = Math.round(dispRate * 60);
+      ui.hydroBar.textContent = barHead.toFixed(1);
+      ui.hydroDisp.textContent = `${dispRate.toFixed(1)} m³/s`;
+      ui.hydroFlow.textContent = `${pumpFlow.toLocaleString('en-US')} L/s`;
+      const arcCirc = 201.06;
+      const arcFrac = Math.max(0.08, Math.min(0.95, barHead / 5.4));
+      ui.hydroArc.setAttribute('stroke-dashoffset', (arcCirc * (1 - arcFrac)).toFixed(1));
+      ui.hydroArc.setAttribute('stroke', flowFactor > 0.3 ? '#1f78b4' : '#9aa5ab');
+
+      // Right Card 05: Assemblies Active State
+      ui.assemblyBtns.forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.id === sec.id);
+      });
+
+      // Right Card 06: Display Toggles
+      syncDisplayButtons(tr.expl, tr.turn);
+
+      // Right Card 07: Subsystems Status
+      if (detached) {
+        dict.subDetached.forEach((txt, idx) => {
+          ui.subs[idx].textContent = txt;
+          ui.subs[idx].className = 'sub-pill warn';
+        });
+      } else {
+        const specs = [
+          [dict.subActive[0], 'sub-pill'],
+          [displayState.waterFlow ? dict.subActive[1] : dict.subStatic, displayState.waterFlow ? 'sub-pill ok' : 'sub-pill'],
+          [dict.subActive[2], 'sub-pill'],
+          [dict.subActive[3], 'sub-pill ok'],
+          [dict.subActive[4], 'sub-pill'],
+          [dict.subActive[5], 'sub-pill ok']
+        ];
+        specs.forEach(([txt, cls], idx) => {
+          ui.subs[idx].textContent = txt;
+          ui.subs[idx].className = cls;
+        });
+      }
+
+      // Centre Operating Mode & Operation Log 08
+      ui.modeTitle.textContent = detached && displayState.explodedOverride ? dict.modeExploded : secText.mode;
+      ui.modeDetail.textContent = secText.detail;
+      ui.opMsg.textContent = secText.log;
+
+      const pct = (t / DURATION) * 100;
+      ui.scrubFill.style.width = `${pct}%`;
+      ui.scrubThumb.style.left = `${pct}%`;
+      ui.scrubber.setAttribute('aria-valuenow', t.toFixed(1));
+      const wholeSec = Math.floor(t);
+      ui.timecode.textContent = `00:${String(wholeSec).padStart(2, '0')} / 00:25`;
+    }
+
+    // =========================================================================
+    // 12. RENDER LOOP (GPU rAF + SOFTWARE-WEBGL FENCE PACING) & RESIZE
+    // =========================================================================
+    function afterDraw(cb) {
+      const gl = renderer.getContext();
+      if (gl && typeof gl.fenceSync === 'function') {
+        const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        gl.flush();
+        const poll = () => {
+          const st = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
+          if (st === gl.UNSIGNALED) {
+            frameId = window.setTimeout(poll, 5);
+          } else {
+            if (sync) gl.deleteSync(sync);
+            frameId = window.setTimeout(cb, 80);
+          }
+        };
+        frameId = window.setTimeout(poll, 5);
+      } else {
+        frameId = window.setTimeout(cb, 90);
+      }
+    }
+
+    function tick(nowMs) {
+      const now = typeof nowMs === 'number' ? nowMs : performance.now();
+      const dt = Math.min(0.1, Math.max(0.001, (now - lastTimeMs) / 1000));
+      lastTimeMs = now;
+
+      if (isPlaying && !isScrubbing) {
+        simTime = (simTime + dt) % DURATION;
+      }
+
+      updateSceneAndHud(dt);
+      renderer.render(scene, camera);
+
+      if (isSoftwareGl) {
+        afterDraw(tick);
+      } else {
+        frameId = requestAnimationFrame(tick);
+      }
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    });
+
+    // Initial shader pre-warm on hardware GPU
+    if (!isSoftwareGl) {
+      renderer.compile(scene, camera);
+    }
+
+    // Start simulation immediately at t = 0.0
+    updateSceneAndHud(0.016);
+    renderer.render(scene, camera);
+    if (isSoftwareGl) afterDraw(tick);
+    else frameId = requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
