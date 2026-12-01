@@ -15,6 +15,8 @@ An interactive, full-viewport **procedural Three.js 3D cutaway simulator** of th
 
 ## Overview
 
+https://github.com/lokopic/GISA-GBES/blob/d4d7a9db7402cba4a6584226346763e67a9b26e3/giza-gbes.gif
+
 **Giza-GBES** models a limestone pyramid retrofitted into a **120 MWh** closed-loop gravity and buoyancy energy storage plant:
 
 - **Gravity Discharge (`4h 47m` descent):** Sixteen 10-ton ballast blocks descend along a 3.25-turn helical steel track, driving **12 silver-alloy regenerative roller generators** (`G1–G6` dual banks) that export power through the base conversion module.
