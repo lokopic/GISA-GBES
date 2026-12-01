@@ -61,6 +61,7 @@
       position: relative;
       width: 100vw;
       height: 100vh;
+      height: 100dvh;
       overflow: hidden;
       background: radial-gradient(circle at 50% 48%, #fbfaf7 0%, #f3efe6 52%, #e6dfd1 100%);
     }
@@ -71,6 +72,7 @@
       inset: 0;
       width: 100vw;
       height: 100vh;
+      height: 100dvh;
       display: block;
       z-index: 1;
       cursor: grab;
@@ -986,9 +988,14 @@
         font-size: 9px;
       }
       .hud {
-        grid-template-columns: 1fr;
-        grid-template-rows: auto auto 1fr auto auto;
-        padding: 1.2rem 1.4rem;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto auto 1fr auto;
+        row-gap: 0.7rem;
+        padding: max(0.9rem, env(safe-area-inset-top)) 1.1rem max(1.1rem, env(safe-area-inset-bottom));
+        height: 100dvh;
+        width: 100vw;
+        max-width: 100vw;
+        overflow: hidden;
       }
       .top-centre,
       .unit-meta,
@@ -997,24 +1004,128 @@
       .card-display,
       .card-subsystems,
       .footer-bar,
-      .op-hint {
+      .op-hint,
+      .fig-label {
         display: none !important;
       }
       .top-bar {
-        grid-template-columns: 1fr auto;
+        grid-template-columns: minmax(0, 1fr) auto;
         align-items: center;
+        gap: 0.7rem;
+        min-width: 0;
+        width: 100%;
+      }
+      .brand-wrap {
+        gap: 0.75rem;
+        min-width: 0;
+      }
+      .title-block {
+        min-width: 0;
+      }
+      .title-block .kicker,
+      .title-block .subtitle {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .fig-block {
+        width: 4.5rem;
+        height: 4.5rem;
+        padding: 0.55rem;
+        justify-content: center;
+      }
+      .fig-block svg {
+        width: 3.1rem;
+        height: 3.1rem;
+      }
+      .title-block h1 {
+        font-size: 1.9rem;
+      }
+      .title-block .kicker {
+        font-size: 0.7rem;
+      }
+      .title-block .subtitle {
+        font-size: 0.7rem;
+      }
+      .top-right {
+        min-width: 0;
+      }
+      .lang-btn {
+        padding: 0.25rem 0.52rem;
+        font-size: 0.72rem;
       }
       .col-right {
         grid-column: 1;
         grid-row: 2;
+        min-width: 0;
+        width: 100%;
+      }
+      .card {
+        min-width: 0;
+        max-width: 100%;
+      }
+      .card-assemblies {
+        padding: 0.7rem 0.85rem;
+      }
+      .card-assemblies .card-hd {
+        margin-bottom: 0.45rem;
+      }
+      .hud-btn {
+        font-size: 0.72rem;
+        padding: 0.46rem 0.25rem;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .centre-bottom {
         grid-column: 1;
         grid-row: 4;
         padding: 0;
+        gap: 0.55rem;
+        min-width: 0;
+        width: 100%;
+      }
+      .mode-callout {
+        max-width: 100%;
       }
       .mode-title {
-        font-size: 2rem;
+        font-size: 1.8rem;
+      }
+      .mode-detail {
+        font-size: 0.76rem;
+      }
+      .op-card {
+        padding: 0.7rem 0.9rem;
+        width: 100%;
+      }
+      .op-top {
+        gap: 0.8rem;
+        min-width: 0;
+      }
+      .rail-col {
+        min-width: 0;
+      }
+      .rail-meta {
+        gap: 0.4rem;
+        font-size: 0.72rem;
+      }
+      .rail-meta .cycle-span {
+        display: none;
+      }
+      .op-msg-row {
+        min-width: 0;
+      }
+      .op-msg {
+        min-width: 0;
+        font-size: 0.72rem;
+      }
+    }
+    @media (max-width: 440px) {
+      html {
+        font-size: 8.5px;
+      }
+      .title-block .subtitle {
+        display: none;
       }
     }
   </style>
@@ -1654,20 +1765,21 @@
     // Note: t=0 and t=25 match identically (turn=0 === turn=2*PI mod 2*PI)
     const TR = [
       // t,   dist,  az,     el,    tx,    ty,   turn,          cutaway, colLift, rampHi, expl
-      [0.0,   27.4,  0.785,  0.41,  0.15,  4.05, 0.0,           1.0,     0.0,     0.0,    0.0],
-      [3.1,   26.8,  0.820,  0.40,  0.15,  4.05, 0.0,           1.0,     0.0,     0.0,    0.0],
-      [4.4,   15.2,  0.720,  0.29,  0.00,  5.05, 0.0,           1.0,     0.0,     0.0,    0.0],
-      [7.0,   15.8,  0.840,  0.34,  0.00,  5.75, 0.0,           1.0,     0.0,     0.0,    0.0],
-      [8.4,   18.8,  1.420,  0.54,  0.30,  4.15, 0.0,           1.0,     0.0,     1.0,    0.0],
-      [11.0,  18.2,  1.880,  0.50,  0.20,  3.65, 0.0,           1.0,     0.0,     1.0,    0.0],
-      [12.3,  12.6,  0.180,  0.38,  2.75,  3.35, 0.0,           1.0,     0.0,     0.8,    0.0],
-      [14.5,  12.2, -0.260,  0.34,  3.05,  2.85, 0.0,           1.0,     0.0,     0.8,    0.0],
-      [15.8,  15.8,  0.620,  0.27,  1.65,  1.35, 0.0,           1.0,     0.0,     0.2,    0.0],
-      [18.0,  16.4,  0.940,  0.26,  1.45,  1.25, 0.0,           1.0,     0.0,     0.2,    0.0],
-      [19.3,  31.0,  0.785,  0.44,  0.00,  4.65, 0.85,          1.0,     1.0,     0.4,    1.0],
-      [22.2,  31.0,  0.785,  0.44,  0.00,  4.65, 5.76,          1.0,     1.0,     0.4,    1.0],
-      [23.8,  28.0,  0.785,  0.42,  0.15,  4.15, TWO_PI,        1.0,     0.0,     0.0,    0.0],
-      [25.0,  27.4,  0.785,  0.41,  0.15,  4.05, TWO_PI,        1.0,     0.0,     0.0,    0.0]
+      [0.0,   42.0,  0.785,  0.45,  0.10,  4.45, 0.0,           1.0,     0.0,     0.0,    0.0],
+      [2.8,   27.0,  0.815,  0.41,  0.15,  4.10, 0.0,           1.0,     0.0,     0.0,    0.0],
+      [3.6,   24.5,  0.800,  0.38,  0.10,  4.30, 0.0,           1.0,     0.0,     0.0,    0.0],
+      [4.8,   17.4,  0.720,  0.30,  0.00,  5.05, 0.0,           1.0,     0.0,     0.0,    0.0],
+      [7.0,   18.0,  0.840,  0.34,  0.00,  5.70, 0.0,           1.0,     0.0,     0.0,    0.0],
+      [8.4,   20.8,  1.420,  0.54,  0.30,  4.15, 0.0,           1.0,     0.0,     1.0,    0.0],
+      [11.0,  20.0,  1.880,  0.50,  0.20,  3.65, 0.0,           1.0,     0.0,     1.0,    0.0],
+      [12.3,  14.8,  0.180,  0.38,  2.75,  3.35, 0.0,           1.0,     0.0,     0.8,    0.0],
+      [14.5,  14.4, -0.260,  0.34,  3.05,  2.85, 0.0,           1.0,     0.0,     0.8,    0.0],
+      [15.8,  17.8,  0.620,  0.27,  1.65,  1.35, 0.0,           1.0,     0.0,     0.2,    0.0],
+      [18.0,  18.4,  0.940,  0.26,  1.45,  1.25, 0.0,           1.0,     0.0,     0.2,    0.0],
+      [19.3,  37.0,  0.785,  0.44,  0.00,  4.80, 0.85,          1.0,     1.0,     0.4,    1.0],
+      [22.2,  37.0,  0.785,  0.44,  0.00,  4.80, 5.76,          1.0,     1.0,     0.4,    1.0],
+      [23.8,  40.5,  0.785,  0.44,  0.12,  4.45, TWO_PI,        1.0,     0.0,     0.0,    0.0],
+      [25.0,  42.0,  0.785,  0.45,  0.10,  4.45, TWO_PI,        1.0,     0.0,     0.0,    0.0]
     ];
 
     function smoothstep(x) {
@@ -1840,9 +1952,10 @@
     });
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0xf3efe6, 0.0085);
+    const BASE_FOG_DENSITY = 0.0075;
+    scene.fog = new THREE.FogExp2(0xf3efe6, BASE_FOG_DENSITY);
 
-    const camera = new THREE.PerspectiveCamera(28, window.innerWidth / window.innerHeight, 0.25, 160);
+    const camera = new THREE.PerspectiveCamera(28, window.innerWidth / window.innerHeight, 0.25, 420);
 
     // Studio RoomEnvironment via PMREM for metallic & glass reflections
     const pmrem = new THREE.PMREMGenerator(renderer);
@@ -3416,26 +3529,59 @@
     ui.scrubber.addEventListener('pointerup', () => { isScrubbing = false; });
     ui.scrubber.addEventListener('pointercancel', () => { isScrubbing = false; });
 
-    // Canvas Pointer Orbit & Wheel Zoom
-    let isDragging = false;
+    // Canvas Pointer Orbit, Touch Pinch-Zoom & Wheel Zoom
+    const activePointers = new Map();
     let lastPx = 0, lastPy = 0;
+    let lastPinchDist = 0;
+
+    function getPinchDist() {
+      const pts = Array.from(activePointers.values());
+      if (pts.length < 2) return 0;
+      return Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+    }
+
     canvas.addEventListener('pointerdown', (e) => {
-      isDragging = true;
-      lastPx = e.clientX;
-      lastPy = e.clientY;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       canvas.setPointerCapture(e.pointerId);
+      if (activePointers.size === 1) {
+        lastPx = e.clientX;
+        lastPy = e.clientY;
+      } else if (activePointers.size === 2) {
+        lastPinchDist = getPinchDist();
+      }
     });
     canvas.addEventListener('pointermove', (e) => {
-      if (!isDragging) return;
-      const dx = e.clientX - lastPx;
-      const dy = e.clientY - lastPy;
-      lastPx = e.clientX;
-      lastPy = e.clientY;
-      targetUserAz -= dx * 0.0062;
-      targetUserEl = Math.max(-0.32, Math.min(0.68, targetUserEl + dy * 0.0048));
+      if (!activePointers.has(e.pointerId)) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 1) {
+        const dx = e.clientX - lastPx;
+        const dy = e.clientY - lastPy;
+        lastPx = e.clientX;
+        lastPy = e.clientY;
+        targetUserAz -= dx * 0.0062;
+        targetUserEl = Math.max(-0.32, Math.min(0.68, targetUserEl + dy * 0.0048));
+      } else if (activePointers.size === 2) {
+        const dist = getPinchDist();
+        if (lastPinchDist > 0 && dist > 0) {
+          const ratio = lastPinchDist / dist;
+          targetUserZoom = Math.max(0.55, Math.min(1.75, targetUserZoom * ratio));
+        }
+        lastPinchDist = dist;
+      }
     });
-    canvas.addEventListener('pointerup', () => { isDragging = false; });
-    canvas.addEventListener('pointercancel', () => { isDragging = false; });
+    function releasePointer(e) {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size === 1) {
+        const remaining = Array.from(activePointers.values())[0];
+        lastPx = remaining.x;
+        lastPy = remaining.y;
+        lastPinchDist = 0;
+      } else if (activePointers.size === 0) {
+        lastPinchDist = 0;
+      }
+    }
+    canvas.addEventListener('pointerup', releasePointer);
+    canvas.addEventListener('pointercancel', releasePointer);
     canvas.addEventListener('dblclick', () => {
       targetUserAz = 0;
       targetUserEl = 0;
@@ -3443,7 +3589,7 @@
     });
     canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
-      targetUserZoom = Math.max(0.65, Math.min(1.45, targetUserZoom + e.deltaY * 0.00075));
+      targetUserZoom = Math.max(0.55, Math.min(1.75, targetUserZoom + e.deltaY * 0.00075));
     }, { passive: false });
 
     // =========================================================================
@@ -3562,7 +3708,27 @@
     // =========================================================================
     // 11. PER-FRAME UPDATE (MECHANICS, CAMERA, 3D LABELS & HUD)
     // =========================================================================
-    let curCamDist = 27.4, curCamAz = 0.785, curCamEl = 0.41, curCamTx = 0.15, curCamTy = 4.05;
+    function getViewportFrame() {
+      const w = Math.max(1, window.innerWidth);
+      const h = Math.max(1, window.innerHeight);
+      const aspect = w / h;
+      const isMobile = w <= 820;
+      // Preserve full horizontal framing when aspect narrows (tablets & portrait phones)
+      const refAspect = 1.12;
+      let distScale = aspect < refAspect ? (refAspect / Math.max(0.38, aspect)) : 1.0;
+      if (isMobile && aspect >= refAspect) {
+        distScale = 1.15;
+      }
+      distScale = Math.min(2.75, Math.max(1.0, distScale));
+      // Slight vertical offset on portrait screens so pyramid centers between top card & bottom log
+      const tyOffset = aspect < 0.85 ? 0.35 : 0.0;
+      return { distScale, tyOffset, isMobile, aspect };
+    }
+
+    const initVp = getViewportFrame();
+    let curCamDist = 42.0 * initVp.distScale;
+    let curCamAz = 0.785, curCamEl = 0.45, curCamTx = 0.10;
+    let curCamTy = 4.45 + initVp.tyOffset;
     let lastTimeMs = performance.now();
     let frameId = 0;
 
@@ -3752,18 +3918,24 @@
       }
 
       // -----------------------------------------------------------------------
-      // E. Smoothly Damped Camera Pose (Tour Keyframes + User Orbit Offset)
+      // E. Smoothly Damped Camera Pose (Tour Keyframes + Responsive Aspect Framing)
       // -----------------------------------------------------------------------
+      const vp = getViewportFrame();
+      scene.fog.density = BASE_FOG_DENSITY / vp.distScale;
+
       const camDamp = 1 - Math.exp(-8.0 * dt);
       curUserAz += (targetUserAz - curUserAz) * camDamp;
       curUserEl += (targetUserEl - curUserEl) * camDamp;
       curUserZoom += (targetUserZoom - curUserZoom) * camDamp;
 
-      curCamDist += (tr.dist * curUserZoom - curCamDist) * camDamp;
+      const desiredDist = tr.dist * vp.distScale * curUserZoom;
+      const desiredTy = tr.ty + vp.tyOffset;
+
+      curCamDist += (desiredDist - curCamDist) * camDamp;
       curCamAz += (tr.az + curUserAz - curCamAz) * camDamp;
       curCamEl += (Math.max(0.14, Math.min(1.22, tr.el + curUserEl)) - curCamEl) * camDamp;
       curCamTx += (tr.tx - curCamTx) * camDamp;
-      curCamTy += (tr.ty - curCamTy) * camDamp;
+      curCamTy += (desiredTy - curCamTy) * camDamp;
 
       const cosEl = Math.cos(curCamEl);
       camera.position.set(

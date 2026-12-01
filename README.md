@@ -34,7 +34,7 @@ Every limestone ashlar course, sharp triangular pyramidion cap, helical trough, 
 - **One Continuous Mechanical Machine:** Subsystems never crossfade — the limestone shell quadrants, apex pyramidion cap, helical ramp, central water column, base reservoir, and power module separate cleanly in **Exploded View** with a 330° inspection turntable.
 - **Architectural Telemetry HUD:** Live 50-cell grid output meter, dual-trace generation canvas chart, 10-cell storage gauge, 6-bank roller load meters, hydraulic pressure SVG dial, interactive assembly jumps, display toggles, and live operator log.
 - **Full Trilingual i18n (`EN` / `FR` / `AR`):** Instant language switching across the entire HUD, operator logs, and floating 3D callouts, with full right-to-left (`RTL`) layout and `Cairo` typography for Arabic.
-- **Responsive & Hardware-Adaptive:** Proportionally scaled viewport typography (`1rem = 10px` at `1280×720`), streamlined mobile layout below `820px`, and automatic software-WebGL detection with fence-paced rendering.
+- **Responsive & Hardware-Adaptive:** Proportionally scaled viewport typography (`1rem = 10px` at `1280×720`), automatic aspect-aware camera distance and fog scaling so portrait mobile screens frame the full pyramid without excessive zoom, streamlined mobile HUD below `820px` (`100dvh`), and automatic software-WebGL detection with fence-paced rendering.
 
 ---
 
@@ -42,19 +42,19 @@ Every limestone ashlar course, sharp triangular pyramidion cap, helical trough, 
 
 | Stage | Timecode | Focus |
 | :--- | :--- | :--- |
-| **HERO** | `00:00 – 00:03.5` | Full cutaway isometric overview & active generation cycle |
+| **HERO** | `00:00 – 00:03.5` | Wide zoomed-out cutaway overview smoothly pushing into the active cycle |
 | **COLUMN** | `00:03.5 – 00:07.5` | Central Ø 4.5 m PEHD water shaft, rising floats & micro-bubbles |
 | **RAMP** | `00:07.5 – 00:11.5` | 3.25-turn helical track & descending 10-ton ballast blocks |
 | **ROLLERS** | `00:11.5 – 00:15.0` | Close-up on the 12 silver-alloy regenerative roller generators |
 | **RESERVOIR** | `00:15.0 – 00:18.5` | Cutaway base basin, submersible pump manifolds & block return |
 | **EXPLODED** | `00:18.5 – 00:22.5` | Full mechanical separation of all 6 subsystems + 330° turntable |
-| **REASSEMBLY** | `00:22.5 – 00:25.0` | Smooth mechanical lock-in back to the hero isometric pose |
+| **REASSEMBLY** | `00:22.5 – 00:25.0` | Smooth mechanical lock-in & zoom-out back to the opening pose |
 
 ---
 
 ## Interactive Controls
 
-- **3D Viewport:** Drag to orbit · Scroll / pinch to zoom · Right-drag to pan (auto-blends back when resuming the tour)
+- **3D Viewport:** Drag to orbit · Scroll wheel or two-finger pinch to zoom · Double-click to reset view
 - **Timeline (`OPERATION LOG 08`):** Play / Pause button or click-and-drag anywhere along the 25-second scrubber rail
 - **Assemblies (`ASSEMBLIES 05`):** Jump directly to `HERO`, `COLUMN`, `RAMP`, `ROLLERS`, `RESERVOIR`, or `EXPLODED`
 - **Display Toggles (`DISPLAY 06`):** Toggle `LABELS`, `EXPLODED`, `WATER FLOW`, and `TURNTABLE`
