@@ -15,7 +15,9 @@ An interactive, full-viewport **procedural Three.js 3D cutaway simulator** of th
 
 ## Overview
 
-https://github.com/lokopic/GISA-GBES/blob/d4d7a9db7402cba4a6584226346763e67a9b26e3/giza-gbes.gif
+<p align="center">
+  <img src="./giza-gbes.gif" alt="Giza-GBES simulator preview" width="100%" />
+</p>
 
 **Giza-GBES** models a limestone pyramid retrofitted into a **120 MWh** closed-loop gravity and buoyancy energy storage plant:
 
